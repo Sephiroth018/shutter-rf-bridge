@@ -8,7 +8,6 @@ namespace ShutterRfBridge.Tests.Weather;
 
 public sealed class NowcastClientTests : IDisposable
 {
-    private const int StepCount = 3;
     private static readonly DateTimeOffset StepTime = NowcastResponseBuilder.CurrentStepTime;
     private static readonly Coordinates Location = new(47.5, 13.25);
 
@@ -19,8 +18,16 @@ public sealed class NowcastClientTests : IDisposable
     public NowcastClientTests()
     {
         _httpClient = new HttpClient(_handler);
-        _client = new NowcastClient(_httpClient);
+        _client = NowcastClientFactory.Create(_httpClient);
     }
+
+    public static TheoryData<Exception, string> DocumentedFailures => new()
+    {
+        { new HttpRequestException(), "request failed: " },
+        { new HttpIOException(HttpRequestError.ResponseEnded), "request failed: " },
+        { new TaskCanceledException(), "timed out" },
+        { new JsonException(), "unreadable response: " }
+    };
 
     public void Dispose()
     {
@@ -29,36 +36,21 @@ public sealed class NowcastClientTests : IDisposable
     }
 
     [Fact]
-    public async Task GetStepsAsync_AnySteps_RequestsThemAtTheCoordinates()
+    public async Task GetLatestRunAsync_AnyCoordinates_RequestsTheWholeRunThere()
     {
         Uri? requested = null;
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().Build(),
+        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0).Build(),
             request => requested = request.RequestUri);
 
-        await GetStepsAsync();
+        await GetLatestRunAsync();
 
         Assert.Equal(
-            "https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nowcast-v1-15min-1km?parameters=rr&lat_lon=47.5,13.25&start=2026-11-23T18%3A30%3A00.0000000Z&end=2026-11-23T19%3A00%3A00.0000000Z",
+            "https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nowcast-v1-15min-1km?parameters=rr&lat_lon=47.5,13.25",
             requested?.AbsoluteUri);
     }
 
     [Fact]
-    public async Task GetStepsAsync_StepTimeWithOffset_RequestsItInUtc()
-    {
-        Uri? requested = null;
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().Build(),
-            request => requested = request.RequestUri);
-
-        await _client.GetStepsAsync(Location, StepTime.ToOffset(TimeSpan.FromHours(1)), StepCount,
-            TestContext.Current.CancellationToken);
-
-        Assert.EndsWith("&start=2026-11-23T18%3A30%3A00.0000000Z&end=2026-11-23T19%3A00%3A00.0000000Z",
-            requested?.AbsoluteUri,
-            StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task GetStepsAsync_AllSteps_ReturnsTheRunAndEachStepsMillimetres()
+    public async Task GetLatestRunAsync_ConsecutiveSteps_ReturnsTheRunWithEachStepsMillimetres()
     {
         _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder()
             .WithStep(StepTime, 0.1)
@@ -66,63 +58,49 @@ public sealed class NowcastClientTests : IDisposable
             .WithStep(StepTime.AddMinutes(30), 0.3)
             .Build());
 
-        var nowcast = await GetStepsAsync();
+        var nowcast = await GetLatestRunAsync();
 
-        Assert.Equal(NowcastResponseBuilder.DefaultReferenceTime, nowcast.ReferenceTime);
+        Assert.Equal((NowcastResponseBuilder.DefaultReferenceTime, StepTime),
+            (nowcast.ReferenceTime, nowcast.FirstStepTime));
         Assert.Equal([0.1, null, 0.3], nowcast.Millimetres);
     }
 
     [Fact]
-    public async Task GetStepsAsync_RunEndingAfterTheFirstStep_ReturnsOnlyItsMillimetres()
-    {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build());
-
-        var nowcast = await GetStepsAsync();
-
-        Assert.Equal([0.3], nowcast.Millimetres);
-    }
-
-    [Fact]
-    public async Task GetStepsAsync_RunNotCoveringTheSteps_ReturnsNoMillimetres()
+    public async Task GetLatestRunAsync_NoSteps_ThrowsJsonException()
     {
         _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().Build());
 
-        var nowcast = await GetStepsAsync();
-
-        Assert.Empty(nowcast.Millimetres);
+        await Assert.ThrowsAsync<JsonException>(GetLatestRunAsync);
     }
 
     [Fact]
-    public async Task GetStepsAsync_StepsOfAnotherTime_ThrowsJsonException()
-    {
-        _handler.Respond(HttpStatusCode.OK,
-            new NowcastResponseBuilder().WithStep(StepTime.AddMinutes(15), 0.3).Build());
-
-        await Assert.ThrowsAsync<JsonException>(GetStepsAsync);
-    }
-
-    [Fact]
-    public async Task GetStepsAsync_MoreStepsThanAskedFor_ThrowsJsonException()
+    public async Task GetLatestRunAsync_MissingStep_ThrowsJsonException()
     {
         _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder()
             .WithStep(StepTime, 0.1)
-            .WithStep(StepTime.AddMinutes(15), 0.1)
             .WithStep(StepTime.AddMinutes(30), 0.1)
-            .WithStep(StepTime.AddMinutes(45), 0.1)
             .Build());
 
-        await Assert.ThrowsAsync<JsonException>(GetStepsAsync);
+        await Assert.ThrowsAsync<JsonException>(GetLatestRunAsync);
+    }
+
+    [Fact]
+    public async Task GetLatestRunAsync_StepBetweenStepTimes_ThrowsJsonException()
+    {
+        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime.AddMinutes(5), 0.1).Build());
+
+        await Assert.ThrowsAsync<JsonException>(GetLatestRunAsync);
     }
 
     [Theory]
     [InlineData(HttpStatusCode.BadRequest)]
     [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    public async Task GetStepsAsync_UnsuccessfulStatus_ThrowsHttpRequestException(HttpStatusCode status)
+    public async Task GetLatestRunAsync_UnsuccessfulStatus_ThrowsHttpRequestException(HttpStatusCode status)
     {
         _handler.Respond(status, """{"detail":"Requested point is outside of dataset bounds!"}""");
 
-        await Assert.ThrowsAsync<HttpRequestException>(GetStepsAsync);
+        await Assert.ThrowsAsync<HttpRequestException>(GetLatestRunAsync);
     }
 
     [Theory]
@@ -130,32 +108,50 @@ public sealed class NowcastClientTests : IDisposable
     [InlineData("null")]
     [InlineData("""{"timestamps":[],"features":[]}""")]
     [InlineData("""{"reference_time":"2026-11-23T18:15+00:00","timestamps":[],"features":[null]}""")]
-    public async Task GetStepsAsync_NotANowcast_ThrowsJsonException(string json)
+    public async Task GetLatestRunAsync_NotANowcast_ThrowsJsonException(string json)
     {
         _handler.Respond(HttpStatusCode.OK, json);
 
-        await Assert.ThrowsAnyAsync<JsonException>(GetStepsAsync);
+        await Assert.ThrowsAnyAsync<JsonException>(GetLatestRunAsync);
     }
 
     [Fact]
-    public async Task GetStepsAsync_TwoPoints_ThrowsJsonException()
+    public async Task GetLatestRunAsync_TwoPoints_ThrowsJsonException()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithFeatureCount(2).Build());
+        _handler.Respond(HttpStatusCode.OK,
+            new NowcastResponseBuilder().WithStep(StepTime, 0).WithFeatureCount(2).Build());
 
-        await Assert.ThrowsAsync<JsonException>(GetStepsAsync);
+        await Assert.ThrowsAsync<JsonException>(GetLatestRunAsync);
     }
 
     [Fact]
-    public async Task GetStepsAsync_MoreValuesThanTimestamps_ThrowsJsonException()
+    public async Task GetLatestRunAsync_MoreValuesThanTimestamps_ThrowsJsonException()
     {
         _handler.Respond(HttpStatusCode.OK, """
                                             {"reference_time":"2026-11-23T18:15+00:00","timestamps":[],
                                              "features":[{"properties":{"parameters":{"rr":{"data":[0.0]}}}}]}
                                             """);
 
-        await Assert.ThrowsAsync<JsonException>(GetStepsAsync);
+        await Assert.ThrowsAsync<JsonException>(GetLatestRunAsync);
     }
 
-    private Task<Nowcast> GetStepsAsync() =>
-        _client.GetStepsAsync(Location, StepTime, StepCount, TestContext.Current.CancellationToken);
+    [Theory]
+    [MemberData(nameof(DocumentedFailures))]
+    public void DescribeFailure_DocumentedFailure_StartsWithItsReason(Exception exception, string reasonStart)
+    {
+        var reason = NowcastClient.DescribeFailure(exception);
+
+        Assert.StartsWith(reasonStart, reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DescribeFailure_OtherException_ReturnsNull()
+    {
+        var reason = NowcastClient.DescribeFailure(new InvalidOperationException());
+
+        Assert.Null(reason);
+    }
+
+    private Task<Nowcast> GetLatestRunAsync() =>
+        _client.GetLatestRunAsync(Location, TestContext.Current.CancellationToken);
 }

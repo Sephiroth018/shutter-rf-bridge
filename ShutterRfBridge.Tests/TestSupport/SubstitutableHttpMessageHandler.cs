@@ -25,6 +25,23 @@ public abstract class SubstitutableHttpMessageHandler : HttpMessageHandler
             .Returns(_ => new HttpResponseMessage(status) { Content = new StringContent(body) });
     }
 
+    /// <summary>
+    ///     Makes the substitute hold every request until the test completes the returned source, or the request is
+    ///     cancelled.
+    /// </summary>
+    public TaskCompletionSource<HttpResponseMessage> Hold()
+    {
+        var response =
+            new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        SendRequestAsync(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var cancellationToken = call.Arg<CancellationToken>();
+            cancellationToken.Register(() => response.TrySetCanceled(cancellationToken));
+            return response.Task;
+        });
+        return response;
+    }
+
     /// <summary>Makes the substitute fail every request with <paramref name="exception" />.</summary>
     public void Fail(Exception exception)
     {

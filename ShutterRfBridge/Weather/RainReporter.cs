@@ -1,24 +1,26 @@
-using System.Text.Json;
-
 namespace ShutterRfBridge.Weather;
 
-/// <summary>Reports the rain at the configured coordinates, now and shortly ahead, fetching the nowcast for every report.</summary>
+/// <summary>
+///     Reports the rain at the configured coordinates, now and shortly ahead, from the <see cref="NowcastCache" />;
+///     when its refresh fails or takes too long, from the nowcast cached before.
+/// </summary>
 public class RainReporter
 {
     // The current step and the next two: the nowcast lags about 30 minutes, and shutters closing early cost less than
     // shutters closing once the rain has begun.
     private const int StepCount = 3;
 
-    // A run comes every 15 minutes, so an older one means several runs are missing.
-    private static readonly TimeSpan StalenessLimit = TimeSpan.FromHours(1);
+    // A run comes every 15 minutes, so an older one means several runs are missing; it still covers the steps asked
+    // for, since a run reaches 3 hours ahead.
+    private static readonly TimeSpan StalenessLimit = TimeSpan.FromMinutes(90);
 
-    private readonly NowcastClient _client;
+    private readonly NowcastCache _cache;
     private readonly RainReportLog _log;
     private readonly TimeProvider _timeProvider;
 
-    public RainReporter(NowcastClient client, TimeProvider timeProvider, RainReportLog log)
+    public RainReporter(NowcastCache cache, TimeProvider timeProvider, RainReportLog log)
     {
-        _client = client;
+        _cache = cache;
         _timeProvider = timeProvider;
         _log = log;
     }
@@ -30,33 +32,48 @@ public class RainReporter
     public async Task<double?> ReportAsync(Coordinates coordinates, CancellationToken cancellationToken)
     {
         var now = _timeProvider.GetUtcNow();
-        var stepTime = Nowcast.StepTimeAt(now);
         Nowcast nowcast;
         try
         {
-            nowcast = await _client.GetStepsAsync(coordinates, stepTime, StepCount, cancellationToken);
+            nowcast = await _cache.GetCurrentAsync(coordinates)
+                .WaitAsync(NowcastCache.WaitLimit, _timeProvider, cancellationToken);
         }
-        // An IOException (HttpIOException) comes from a response that breaks off while its body is read.
-        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        catch (TimeoutException)
         {
-            return ReportUnknown($"request failed: {exception.Message}");
+            return ReportFromCache(now, $"no answer within {NowcastCache.WaitLimit.TotalSeconds} s");
         }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested
+                                          && NowcastClient.DescribeFailure(exception) is { } reason)
         {
-            return ReportUnknown($"timed out after {NowcastClient.RequestTimeout.TotalSeconds} s");
-        }
-        catch (JsonException exception)
-        {
-            return ReportUnknown($"unreadable response: {exception.Message}");
+            return ReportFromCache(now, reason);
         }
 
-        if (now - nowcast.ReferenceTime > StalenessLimit)
+        return IsStale(nowcast, now)
+            ? ReportUnknown($"stale run from {nowcast.ReferenceTime:u}")
+            : Report(nowcast, now);
+    }
+
+    private double? ReportFromCache(DateTimeOffset now, string reason)
+    {
+        if (_cache.Latest is not { } cached)
         {
-            return ReportUnknown($"stale run from {nowcast.ReferenceTime:u}");
+            return ReportUnknown(reason);
         }
 
+        if (IsStale(cached, now))
+        {
+            return ReportUnknown($"{reason}, and the cached run from {cached.ReferenceTime:u} is too old");
+        }
+
+        _log.RecordCachedNowcast((int)(now - cached.ReferenceTime).TotalMinutes, reason);
+        return Report(cached, now);
+    }
+
+    private double? Report(Nowcast nowcast, DateTimeOffset now)
+    {
+        var stepTime = Nowcast.StepTimeAt(now);
         // Max leaves out steps without a value, and is null when none has one.
-        if (nowcast.Millimetres.Max() is not { } heaviest)
+        if (nowcast.MillimetresFrom(stepTime, StepCount).Max() is not { } heaviest)
         {
             return ReportUnknown($"no values from {stepTime:u}");
         }
@@ -64,6 +81,8 @@ public class RainReporter
         _log.RecordAmount(heaviest);
         return heaviest;
     }
+
+    private static bool IsStale(Nowcast nowcast, DateTimeOffset now) => now - nowcast.ReferenceTime > StalenessLimit;
 
     private double? ReportUnknown(string reason)
     {

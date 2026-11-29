@@ -11,12 +11,9 @@ internal sealed record NowcastResponse(
     IReadOnlyList<DateTimeOffset> Timestamps,
     IReadOnlyList<NowcastResponse.Feature> Features)
 {
-    /// <summary>
-    ///     The run with its values for the <paramref name="stepTimes" /> it covers; one ending early covers the first
-    ///     few.
-    /// </summary>
-    /// <exception cref="JsonException">The response isn't one point with the steps asked for.</exception>
-    public Nowcast ToNowcast(IReadOnlyList<DateTimeOffset> stepTimes)
+    /// <summary>The run with its values for each of its steps.</summary>
+    /// <exception cref="JsonException">The response isn't one point with consecutive steps.</exception>
+    public Nowcast ToNowcast()
     {
         // Not null: RespectNullableAnnotations doesn't reach a list's elements.
         if (Features is not [{ } feature])
@@ -31,14 +28,19 @@ internal sealed record NowcastResponse(
                 $"The nowcast response has {amounts.Count} values for {Timestamps.Count} timestamps.");
         }
 
-        // A run starts at its reference time, never after now, so it always covers the first step asked for.
-        if (Timestamps.Count > stepTimes.Count || !Timestamps.SequenceEqual(stepTimes.Take(Timestamps.Count)))
+        if (Timestamps is not [var firstStepTime, ..])
         {
-            throw new JsonException(
-                $"The nowcast response's steps at {string.Join(", ", Timestamps.Select(time => $"{time:u}"))} aren't the ones asked for, from {stepTimes[0]:u} on.");
+            throw new JsonException("The nowcast response has no steps.");
         }
 
-        return new Nowcast(ReferenceTime, amounts);
+        if (Nowcast.StepTimeAt(firstStepTime) != firstStepTime
+            || Timestamps.Zip(Timestamps.Skip(1)).Any(pair => pair.Second - pair.First != Nowcast.StepLength))
+        {
+            throw new JsonException(
+                $"The nowcast response's steps at {string.Join(", ", Timestamps.Select(time => $"{time:u}"))} aren't consecutive steps.");
+        }
+
+        return new Nowcast(ReferenceTime, firstStepTime, amounts);
     }
 
     internal sealed record Feature(FeatureProperties Properties);

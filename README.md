@@ -219,16 +219,20 @@ curl -i -X POST http://127.0.0.1:5080/shutters/3/down/500/10000
   current 15 minutes and the next two, leaving out any without a value, with a decimal point
   (`0`, `0.3`). Snow counts as rain: the nowcast gives all precipitation as millimetres of water,
   so 1 mm is about 1 cm of fresh snow.
-- **`unknown`:** GeoSphere didn't answer within 15 seconds or answered with an error or something
-  unreadable, its latest nowcast run is older than an hour, or the run has no value for any of
-  the three steps.
+- **`unknown`:** there is no nowcast run to answer from, the run is older than 90 minutes, or it
+  has no value for any of the three steps.
 
 Without a valid location (the `Location` block left out, or a coordinate missing, empty, not a
 number or out of range), it answers `500 Internal Server Error` without a body, and the log names
 the problem.
 
-Each request fetches these three steps of GeoSphere Austria's 1 km rain nowcast
-(`nowcast-v1-15min-1km`); nothing is cached. To try it on the Pi:
+The answers come from the latest run of GeoSphere Austria's 1 km rain nowcast
+(`nowcast-v1-15min-1km`), which reaches 3 hours ahead. The service keeps the run in memory and
+fetches a new one at most once per 15-minute step, on the first request in that step, so clients
+may ask more often. A request waits up to 15 seconds for that fetch; if it fails or takes longer,
+the request is answered from the run fetched before, and the fetch goes on in the background for
+up to 2 minutes. After a restart, the first request has no run to fall back on. To try it on the
+Pi:
 
 ```bash
 curl http://127.0.0.1:5080/weather/rain
@@ -266,8 +270,10 @@ The service logs with [NLog](https://nlog-project.org/):
 
 - **Debug:** each rain amount answered.
 - **Information:** each command received, each timed Stop queued and each command sent.
-- **Warning:** refused and rejected requests, and each rain request without rain data, with the
-  reason. During a GeoSphere outage that's one entry every 15 minutes.
+- **Warning:** refused and rejected requests; each rain request answered from an older nowcast
+  run, with its age and the reason, or without rain data, with the reason; and each nowcast fetch
+  that took longer than 15 seconds, with its duration, or that failed after that. During a
+  GeoSphere outage that's one or two entries per request.
 - **Error:** an invalid location, once at startup; a command that failed to send, after which the
   service goes on with the next one; and an unexpected error, which stops the service so that
   systemd restarts it (up to 5 times in 5 minutes).
