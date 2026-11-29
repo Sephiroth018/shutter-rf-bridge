@@ -33,7 +33,10 @@ public class NowcastClient
     /// </summary>
     /// <exception cref="HttpRequestException">The request failed or didn't succeed.</exception>
     /// <exception cref="IOException">The response broke off while its body was read.</exception>
-    /// <exception cref="TaskCanceledException">The request was cancelled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     The request was cancelled: a <see cref="TaskCanceledException" /> while it is sent, the base type while
+    ///     the body is read.
+    /// </exception>
     /// <exception cref="JsonException">The response isn't a nowcast for one point.</exception>
     public async Task<Nowcast> GetLatestRunAsync(Coordinates coordinates, CancellationToken cancellationToken)
     {
@@ -57,7 +60,7 @@ public class NowcastClient
     {
         // An IOException (HttpIOException) comes from a response that breaks off while its body is read.
         HttpRequestException or IOException => $"request failed: {exception.Message}",
-        TaskCanceledException => "timed out",
+        OperationCanceledException => "timed out",
         JsonException => $"unreadable response: {exception.Message}",
         _ => null
     };
