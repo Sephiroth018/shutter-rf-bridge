@@ -1,9 +1,8 @@
 namespace ShutterRfBridge.Weather;
 
 /// <summary>
-///     The rain's log entries: each amount at debug level, since the CCU asks every 15 minutes; missing rain data, an
-///     answer from the cached nowcast and a nowcast fetch slower than <see cref="NowcastCache.WaitLimit" /> as a
-///     warning every time; an invalid location at the level its caller gives.
+///     The rain's log entries. Each amount is at debug level, since the CCU asks every 15 minutes; every entry about
+///     missing or late rain data is a warning, each time.
 /// </summary>
 public partial class RainReportLog
 {

@@ -280,15 +280,13 @@ public sealed class RainReporterTests : IDisposable
         var report = ReportAsync();
         _timeProvider.Advance(NowcastCache.WaitLimit);
         await report;
-        response.SetResult(new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent(new NowcastResponseBuilder().WithStep(StepTime.AddMinutes(15), 0.8).Build())
-        });
+        response.SetResult(SubstitutableHttpMessageHandler.CreateResponse(HttpStatusCode.OK,
+            new NowcastResponseBuilder().WithStep(StepTime.AddMinutes(15), 0.8).Build()));
 
         var millimetres = await ReportAsync();
 
         Assert.Equal(0.8, millimetres);
-        await _handler.Received(2).SendRequestAsync(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>());
+        await _handler.ReceivedRequests(2);
     }
 
     [Fact]

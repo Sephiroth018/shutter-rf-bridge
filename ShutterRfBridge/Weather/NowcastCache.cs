@@ -68,7 +68,7 @@ public class NowcastCache : IDisposable
             }
 
             // A finished refresh either failed or fetched in an earlier step, so only a running one is reused.
-            if (_refresh is not { IsCompleted: false })
+            if (_refresh is null || _refresh.IsCompleted)
             {
                 _refresh = RefreshAsync(coordinates, stepTime);
             }
@@ -102,26 +102,26 @@ public class NowcastCache : IDisposable
                 _latest = new CachedNowcast(nowcast, stepTime);
             }
 
-            var seconds = ElapsedSeconds(startTimestamp);
-            if (seconds > WaitLimit.TotalSeconds)
+            var duration = _timeProvider.GetElapsedTime(startTimestamp);
+            if (duration > WaitLimit)
             {
-                _log.RecordSlowFetch(seconds);
+                _log.RecordSlowFetch(WholeSeconds(duration));
             }
 
             return nowcast;
         }
         catch (Exception exception) when (!_stopping.IsCancellationRequested
-                                          && ElapsedSeconds(startTimestamp) > WaitLimit.TotalSeconds)
+                                          && _timeProvider.GetElapsedTime(startTimestamp) is var duration
+                                          && duration > WaitLimit)
         {
-            _log.RecordFailedSlowFetch(ElapsedSeconds(startTimestamp),
+            _log.RecordFailedSlowFetch(WholeSeconds(duration),
                 NowcastClient.DescribeFailure(exception) ?? exception.ToString());
             throw;
         }
     }
 
     // Whole seconds are precise enough to tell a late answer from a missing one.
-    private int ElapsedSeconds(long startTimestamp) =>
-        (int)_timeProvider.GetElapsedTime(startTimestamp).TotalSeconds;
+    private static int WholeSeconds(TimeSpan duration) => (int)duration.TotalSeconds;
 
     // The nowcast with the step it was fetched in.
     private sealed record CachedNowcast(Nowcast Nowcast, DateTimeOffset StepTime);

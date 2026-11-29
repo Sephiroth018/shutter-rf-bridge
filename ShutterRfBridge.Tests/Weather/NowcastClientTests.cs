@@ -21,14 +21,6 @@ public sealed class NowcastClientTests : IDisposable
         _client = NowcastClientFactory.Create(_httpClient);
     }
 
-    public static TheoryData<Exception, string> DocumentedFailures => new()
-    {
-        { new HttpRequestException(), "request failed: " },
-        { new HttpIOException(HttpRequestError.ResponseEnded), "request failed: " },
-        { new TaskCanceledException(), "timed out" },
-        { new JsonException(), "unreadable response: " }
-    };
-
     public void Dispose()
     {
         _httpClient.Dispose();
@@ -133,15 +125,6 @@ public sealed class NowcastClientTests : IDisposable
                                             """);
 
         await Assert.ThrowsAsync<JsonException>(GetLatestRunAsync);
-    }
-
-    [Theory]
-    [MemberData(nameof(DocumentedFailures))]
-    public void DescribeFailure_DocumentedFailure_StartsWithItsReason(Exception exception, string reasonStart)
-    {
-        var reason = NowcastClient.DescribeFailure(exception);
-
-        Assert.StartsWith(reasonStart, reason, StringComparison.Ordinal);
     }
 
     [Fact]

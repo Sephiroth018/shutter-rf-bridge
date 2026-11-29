@@ -43,7 +43,7 @@ public sealed class NowcastCacheTests : IDisposable
         var nowcast = await _cache.GetCurrentAsync(Coordinates);
 
         Assert.Equal([0.3], nowcast.Millimetres);
-        await _handler.Received(1).SendRequestAsync(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>());
+        await _handler.ReceivedRequests(1);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class NowcastCacheTests : IDisposable
 
         await _cache.GetCurrentAsync(Coordinates);
 
-        await _handler.Received(2).SendRequestAsync(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>());
+        await _handler.ReceivedRequests(2);
     }
 
     [Fact]
@@ -65,10 +65,10 @@ public sealed class NowcastCacheTests : IDisposable
         var first = _cache.GetCurrentAsync(Coordinates);
 
         var second = _cache.GetCurrentAsync(Coordinates);
-        response.SetResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Run) });
+        response.SetResult(SubstitutableHttpMessageHandler.CreateResponse(HttpStatusCode.OK, Run));
 
         Assert.Same(await first, await second);
-        await _handler.Received(1).SendRequestAsync(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>());
+        await _handler.ReceivedRequests(1);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class NowcastCacheTests : IDisposable
         var refresh = _cache.GetCurrentAsync(Coordinates);
         _timeProvider.Advance(NowcastCache.WaitLimit);
 
-        response.SetResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Run) });
+        response.SetResult(SubstitutableHttpMessageHandler.CreateResponse(HttpStatusCode.OK, Run));
         await refresh;
 
         Assert.Equal(0, _logger.Collector.Count);
@@ -123,7 +123,7 @@ public sealed class NowcastCacheTests : IDisposable
         var refresh = _cache.GetCurrentAsync(Coordinates);
         _timeProvider.Advance(TimeSpan.FromSeconds(20));
 
-        response.SetResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Run) });
+        response.SetResult(SubstitutableHttpMessageHandler.CreateResponse(HttpStatusCode.OK, Run));
         await refresh;
 
         Assert.Equal("Nowcast fetch took 20 s", _logger.LatestRecord.Message);
