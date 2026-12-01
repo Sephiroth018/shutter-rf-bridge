@@ -65,7 +65,8 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             services.Remove(services.Single(service => service.ImplementationType == typeof(TransmitWorker)));
-            services.AddHttpClient<NowcastClient>().ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
+            services.AddHttpClient(NowcastClient.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
             foreach (var service in _replacedServices)
             {
                 services.Add(service);

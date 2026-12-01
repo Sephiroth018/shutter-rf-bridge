@@ -1,8 +1,8 @@
 namespace ShutterRfBridge.Weather;
 
 /// <summary>
-///     The rain's log entries: each amount at debug level, since the CCU3 asks every 15 minutes, and missing rain data
-///     as a warning every time; an invalid location at the level its caller gives.
+///     The rain's log entries. Each amount is at debug level, since the CCU asks every 15 minutes; every entry about
+///     missing or late rain data is a warning, each time.
 /// </summary>
 public partial class RainReportLog
 {
@@ -18,6 +18,16 @@ public partial class RainReportLog
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "No rain data: {Reason}")]
     public partial void RecordUnknown(string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Rain from the cached nowcast run, {AgeMinutes} min old: {Reason}")]
+    public partial void RecordCachedNowcast(int ageMinutes, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Nowcast fetch took {Seconds} s")]
+    public partial void RecordSlowFetch(int seconds);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Nowcast fetch failed after {Seconds} s: {Reason}")]
+    public partial void RecordFailedSlowFetch(int seconds, string reason);
 
     [LoggerMessage(Message = "No rain data, invalid location: {Problem}")]
     public partial void RecordInvalidLocation(LogLevel level, string problem);

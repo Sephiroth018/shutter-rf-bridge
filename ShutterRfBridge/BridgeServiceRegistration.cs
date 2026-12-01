@@ -20,9 +20,12 @@ internal static class BridgeServiceRegistration
         // Not validated on start: the shutters work without the rain, so an invalid location is only logged.
         services.AddSingleton(provider => Location.Read(provider.GetRequiredService<IConfiguration>()));
         services.AddHostedService<LocationStartupCheck>();
-        services.AddHttpClient<NowcastClient>(client => client.Timeout = NowcastClient.RequestTimeout)
+        // NowcastCache.RefreshTimeout limits the request instead, on the TimeProvider.
+        services.AddHttpClient(NowcastClient.HttpClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
             // Its default logging writes every request at info level, which would reach the SD card every 15 minutes.
             .RemoveAllLoggers();
+        services.AddSingleton<NowcastClient>();
+        services.AddSingleton<NowcastCache>();
         services.AddTransient<RainReporter>();
         services.AddSingleton<RainReportLog>();
         services.AddSingleton(TimeProvider.System);
