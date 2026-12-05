@@ -257,12 +257,13 @@ The settings:
 |---|---|
 | `Bridge:RemoteId` | The remote's ID, as a decimal number or `0x…` hex, in quotes; at most 28 bits. |
 | `Bridge:AllowedClients` | The IP addresses allowed to send commands, as a list: the CCU's, and `127.0.0.1` for checks with `curl` on the Pi. |
-| `Weather:Location:Latitude`, `Weather:Location:Longitude` | The coordinates for the nowcast endpoint, in decimal degrees. In the settings file, remove the `//` in front of the `Location` block to fill them in. Without both, the shutters still work, but the rain endpoint answers an error. |
+| `Weather:Location:Latitude`, `Weather:Location:Longitude` | The coordinates for the nowcast endpoint, in decimal degrees. In the settings file, remove the `//` in front of the `Location` block to fill them in. |
 | `Urls` | The address and port the service listens on: `http://0.0.0.0:5080` in the settings file. |
 
 The service doesn't start if the remote ID is missing or too large, the allow-list is empty, or an
-entry isn't an IP address; the journal says which. An invalid location doesn't stop it: it logs
-an error at startup naming the problem.
+entry isn't an IP address; the journal says which. An invalid location stops neither the service
+nor the shutters: it logs an error at startup naming the problem, and the rain endpoint answers an
+error (see [Rain](#rain)).
 
 ## Logging
 
@@ -323,7 +324,7 @@ the radio, uses a made-up remote ID and allows `127.0.0.1` and `::1`. Its made-u
 Austria, so the rain endpoint fetches real nowcast data.
 
 Before pushing, format and inspect the code as CI does (`jb cleanupcode` must leave no changes, and
-`jb inspectcode` must report nothing). Both skip personal ReSharper settings, as CI's runs do:
+`jb inspectcode` must report nothing). Both skip personal ReSharper settings:
 
 ```powershell
 dotnet jb cleanupcode ShutterRfBridge.slnx --disable-settings-layers="GlobalAll;GlobalPerProduct;SolutionPersonal;ProjectPersonal"
