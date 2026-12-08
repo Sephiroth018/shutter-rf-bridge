@@ -207,6 +207,18 @@ public sealed class RainReporterTests : IDisposable
     }
 
     [Fact]
+    public async Task ReportAsync_RequestRejectedWithAReasonWithoutCache_LogsGeoSpheresReason()
+    {
+        _handler.Respond(HttpStatusCode.BadRequest, """{"detail":"Requested point is outside of dataset bounds!"}""");
+
+        await ReportAsync();
+
+        Assert.Equal(
+            "No rain data: request failed: Response status code 400 (Bad Request): Requested point is outside of dataset bounds!",
+            _logger.LatestRecord.Message);
+    }
+
+    [Fact]
     public async Task ReportAsync_NoAnswerWithinTheWaitLimitWithoutCache_ReturnsUnknownAndLogsTheWait()
     {
         _handler.Hold();

@@ -34,7 +34,10 @@ public class StationMeasurementClient
     ///     the whole request.
     /// </exception>
     /// <exception cref="IOException">The response broke off while its body was read.</exception>
-    /// <exception cref="OperationCanceledException">The request was cancelled.</exception>
+    /// <exception cref="OperationCanceledException">
+    ///     The request was cancelled: a <see cref="TaskCanceledException" /> while it is sent, the base type while
+    ///     the body is read.
+    /// </exception>
     /// <exception cref="JsonException">The response isn't a station response.</exception>
     public async Task<IReadOnlyList<RainMeasurement>> GetLatestAsync(
         IReadOnlyList<string> stationIds,
@@ -46,36 +49,8 @@ public class StationMeasurementClient
             ["station_ids"] = string.Join(',', stationIds)
         });
         var httpClient = _httpClientFactory.CreateClient(HttpClientName);
-        using var response = await httpClient.GetAsync(url, cancellationToken);
-        if (!response.IsSuccessStatusCode)
-        {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new HttpRequestException(
-                $"Response status code {(int)response.StatusCode} ({response.ReasonPhrase}){ReadErrorDetail(body)}",
-                null, response.StatusCode);
-        }
-
-        var measurements =
-            await response.Content.ReadFromJsonAsync<StationMeasurementResponse>(JsonOptions, cancellationToken)
-            ?? throw new JsonException("The station response is null.");
-        return measurements.ToMeasurements();
+        var response = await GeoSphereRequest.GetFromJsonAsync<StationMeasurementResponse>(httpClient, url,
+            JsonOptions, cancellationToken);
+        return response.ToMeasurements();
     }
-
-    // GeoSphere explains a rejected request in the JSON's "detail", e.g. which station IDs it doesn't know.
-    private static string ReadErrorDetail(string body)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<ErrorResponse>(body, JsonOptions) is { } error
-                ? $": {error.Detail}"
-                : string.Empty;
-        }
-        catch (JsonException)
-        {
-            // Not GeoSphere's error format, e.g. a proxy's HTML page: the status alone says what happened.
-            return string.Empty;
-        }
-    }
-
-    private sealed record ErrorResponse(string Detail);
 }
