@@ -18,7 +18,7 @@ public sealed class NowcastClientTests : IDisposable
     public NowcastClientTests()
     {
         _httpClient = new HttpClient(_handler);
-        _client = NowcastClientFactory.Create(_httpClient);
+        _client = new NowcastClient(HttpClientFactorySubstitute.Returning(NowcastClient.HttpClientName, _httpClient));
     }
 
     public void Dispose()

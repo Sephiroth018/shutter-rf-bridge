@@ -21,7 +21,8 @@ public sealed class StationMeasurementClientTests : IDisposable
     public StationMeasurementClientTests()
     {
         _httpClient = new HttpClient(_handler);
-        _client = StationMeasurementClientFactory.Create(_httpClient);
+        _client = new StationMeasurementClient(
+            HttpClientFactorySubstitute.Returning(StationMeasurementClient.HttpClientName, _httpClient));
     }
 
     public void Dispose()

@@ -24,7 +24,9 @@ public sealed class RainReporterTests : IDisposable
     {
         _httpClient = new HttpClient(_handler);
         var log = new RainReportLog(_logger);
-        _cache = new NowcastCache(NowcastClientFactory.Create(_httpClient), _timeProvider, log);
+        _cache = new NowcastCache(
+            new NowcastClient(HttpClientFactorySubstitute.Returning(NowcastClient.HttpClientName, _httpClient)),
+            _timeProvider, log);
         _reporter = new RainReporter(_cache, _timeProvider, log);
     }
 

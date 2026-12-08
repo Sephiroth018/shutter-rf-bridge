@@ -11,13 +11,6 @@ public class StationMeasurementClient
 
     private const string DatasetAddress = "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min";
 
-    // The keys are lower case apart from the parameters' RR and RRM.
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true
-    };
-
     private readonly IHttpClientFactory _httpClientFactory;
 
     public StationMeasurementClient(IHttpClientFactory httpClientFactory)
@@ -50,7 +43,7 @@ public class StationMeasurementClient
         });
         var httpClient = _httpClientFactory.CreateClient(HttpClientName);
         var response = await GeoSphereRequest.GetFromJsonAsync<StationMeasurementResponse>(httpClient, url,
-            JsonOptions, cancellationToken);
+            GeoSphereRequest.CaseInsensitiveJsonOptions, cancellationToken);
         return response.ToMeasurements();
     }
 }

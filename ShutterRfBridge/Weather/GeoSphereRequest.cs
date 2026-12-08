@@ -5,7 +5,11 @@ namespace ShutterRfBridge.Weather;
 /// <summary>A request to GeoSphere Austria's dataset API.</summary>
 internal static class GeoSphereRequest
 {
-    private static readonly JsonSerializerOptions ErrorJsonOptions = new(JsonSerializerDefaults.Web)
+    /// <summary>
+    ///     Options for GeoSphere's JSON whose keys are lower case apart from a few, such as the stations' <c>RR</c>:
+    ///     matched case-insensitively, with every annotated member required.
+    /// </summary>
+    public static readonly JsonSerializerOptions CaseInsensitiveJsonOptions = new(JsonSerializerDefaults.Web)
     {
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true
@@ -27,7 +31,9 @@ internal static class GeoSphereRequest
         JsonSerializerOptions jsonOptions,
         CancellationToken cancellationToken)
     {
-        using var response = await httpClient.GetAsync(url, cancellationToken);
+        // Headers only, so the JSON is read from the stream and a failure while reading it surfaces as documented.
+        using var response =
+            await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -45,7 +51,7 @@ internal static class GeoSphereRequest
     {
         try
         {
-            return JsonSerializer.Deserialize<ErrorResponse>(body, ErrorJsonOptions) is { } error
+            return JsonSerializer.Deserialize<ErrorResponse>(body, CaseInsensitiveJsonOptions) is { } error
                 ? $": {error.Detail}"
                 : string.Empty;
         }
