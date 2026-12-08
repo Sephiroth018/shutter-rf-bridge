@@ -11,7 +11,8 @@ internal sealed record StationMeasurementResponse(
     IReadOnlyList<StationMeasurementResponse.Feature> Features)
 {
     /// <summary>
-    ///     Each station's measurement at its latest timestamp with an <c>RR</c> value; a station without one has none.
+    ///     Each station's measurement at its latest timestamp with an <c>RR</c> or <c>RRM</c> value; a station without
+    ///     one has none.
     /// </summary>
     /// <exception cref="JsonException">A station doesn't have one value per timestamp.</exception>
     public IReadOnlyList<RainMeasurement> ToMeasurements() =>
@@ -36,10 +37,8 @@ internal sealed record StationMeasurementResponse(
 
         // The timestamps are the union of all stations' times, so a station's latest value can be at any of them.
         return Enumerable.Range(0, Timestamps.Count)
-            .Select(index => amounts[index] is { } millimetres
-                ? new RainMeasurement(station, Timestamps[index], millimetres, detectorMinutes[index])
-                : null)
-            .OfType<RainMeasurement>()
+            .Where(index => amounts[index] is not null || detectorMinutes[index] is not null)
+            .Select(index => new RainMeasurement(station, Timestamps[index], amounts[index], detectorMinutes[index]))
             .MaxBy(measurement => measurement.Time);
     }
 

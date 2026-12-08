@@ -78,17 +78,43 @@ public sealed class StationMeasurementClientTests : IDisposable
     }
 
     [Fact]
-    public async Task GetLatestAsync_StationWithoutGauge_ReturnsNoMeasurementForIt()
+    public async Task GetLatestAsync_StationWithoutValues_ReturnsNoMeasurementForIt()
     {
         _handler.Respond(HttpStatusCode.OK, new StationMeasurementResponseBuilder()
             .WithTimestamps(LatestTime)
-            .WithStation(FirstStation, [null], [10])
+            .WithStation(FirstStation, [null], [null])
             .WithStation(SecondStation, [0], [0])
             .Build());
 
         var measurements = await GetLatestAsync(FirstStation, SecondStation);
 
         Assert.Equal([new RainMeasurement(SecondStation, LatestTime, 0, 0)], measurements);
+    }
+
+    [Fact]
+    public async Task GetLatestAsync_DetectorWithoutGauge_ReturnsTheMeasurementWithoutMillimetres()
+    {
+        _handler.Respond(HttpStatusCode.OK, new StationMeasurementResponseBuilder()
+            .WithTimestamps(LatestTime)
+            .WithStation(FirstStation, [null], [10])
+            .Build());
+
+        var measurements = await GetLatestAsync(FirstStation);
+
+        Assert.Equal([new RainMeasurement(FirstStation, LatestTime, null, 10)], measurements);
+    }
+
+    [Fact]
+    public async Task GetLatestAsync_DetectorReportsAfterTheGauge_ReturnsTheDetectorsLaterValues()
+    {
+        _handler.Respond(HttpStatusCode.OK, new StationMeasurementResponseBuilder()
+            .WithTimestamps(EarlierTime, LatestTime)
+            .WithStation(FirstStation, [0.1, null], [10, 4])
+            .Build());
+
+        var measurements = await GetLatestAsync(FirstStation);
+
+        Assert.Equal([new RainMeasurement(FirstStation, LatestTime, null, 4)], measurements);
     }
 
     [Fact]
