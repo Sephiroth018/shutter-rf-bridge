@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace ShutterRfBridge.Tests.TestSupport;
@@ -46,9 +45,8 @@ internal sealed class StationMeasurementResponseBuilder
             ["media_type"] = "application/json",
             ["type"] = "FeatureCollection",
             ["version"] = "v1",
-            ["timestamps"] = new JsonArray([.. _timestamps.Select(time => (JsonNode?)Format(time))]),
-            ["features"] = new JsonArray([.. _features]),
-            ["datapoints"] = 2 * _timestamps.Count * _features.Count
+            ["timestamps"] = new JsonArray([.. _timestamps.Select(time => (JsonNode?)GeoSphereTime.Format(time))]),
+            ["features"] = new JsonArray([.. _features])
         };
         return response.ToJsonString();
     }
@@ -59,8 +57,4 @@ internal sealed class StationMeasurementResponseBuilder
         ["unit"] = unit,
         ["data"] = new JsonArray([.. values.Select(value => (JsonNode?)value)])
     };
-
-    // GeoSphere writes times without seconds, e.g. 2026-12-08T16:40+00:00.
-    private static string Format(DateTimeOffset time) =>
-        time.ToString("yyyy-MM-ddTHH:mmzzz", CultureInfo.InvariantCulture);
 }
