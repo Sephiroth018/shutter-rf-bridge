@@ -136,7 +136,7 @@ public sealed class StationMeasurementClientTests : IDisposable
         var exception = await Assert.ThrowsAsync<HttpRequestException>(() => GetLatestAsync(FirstStation));
 
         Assert.Equal(
-            "Response status code 400 (Bad Request): Station ids {'90001'} are not allowed.",
+            "Response status code 400 (Bad Request): Station ids {'90001'} are not allowed",
             exception.Message);
     }
 
@@ -151,7 +151,7 @@ public sealed class StationMeasurementClientTests : IDisposable
 
         var exception = await Assert.ThrowsAsync<HttpRequestException>(() => GetLatestAsync(FirstStation));
 
-        Assert.Equal("Response status code 502 (Bad Gateway).", exception.Message);
+        Assert.Equal("Response status code 502 (Bad Gateway)", exception.Message);
     }
 
     [Theory]

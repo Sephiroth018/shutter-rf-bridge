@@ -51,7 +51,7 @@ public class StationMeasurementClient
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             throw new HttpRequestException(
-                $"Response status code {(int)response.StatusCode} ({response.ReasonPhrase}){ReadErrorDetail(body)}.",
+                $"Response status code {(int)response.StatusCode} ({response.ReasonPhrase}){ReadErrorDetail(body)}",
                 null, response.StatusCode);
         }
 
