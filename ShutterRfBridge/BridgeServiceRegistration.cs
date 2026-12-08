@@ -26,6 +26,11 @@ internal static class BridgeServiceRegistration
             .RemoveAllLoggers();
         services.AddSingleton<NowcastClient>();
         services.AddSingleton<NowcastCache>();
+        // Like the nowcast's: its caller limits the request on the TimeProvider, and every request would be logged.
+        services.AddHttpClient(StationMeasurementClient.HttpClientName,
+                client => client.Timeout = Timeout.InfiniteTimeSpan)
+            .RemoveAllLoggers();
+        services.AddSingleton<StationMeasurementClient>();
         services.AddTransient<RainReporter>();
         services.AddSingleton<RainReportLog>();
         services.AddSingleton(TimeProvider.System);
