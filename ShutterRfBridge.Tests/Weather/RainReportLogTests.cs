@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
 namespace ShutterRfBridge.Tests.Weather;
@@ -55,6 +56,6 @@ public sealed class RainReportLogTests
             LoggedEntries());
     }
 
-    private List<(LogLevel, string)> LoggedEntries() =>
-        [.. _logger.Collector.GetSnapshot().Select(record => (record.Level, record.Message))];
+    private IReadOnlyList<(LogLevel Level, string Message)> LoggedEntries() =>
+        _logger.Collector.GetLevelsAndMessages();
 }

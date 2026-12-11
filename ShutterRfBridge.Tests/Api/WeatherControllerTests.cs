@@ -134,7 +134,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
         await _application.GetAsync("/weather/rain");
 
         Assert.Equal([(LogLevel.Error, Message), (LogLevel.Warning, Message)],
-            logger.Collector.GetSnapshot().Select(record => (record.Level, record.Message)));
+            logger.Collector.GetLevelsAndMessages());
     }
 
     private static async Task<string> ReadBody(HttpResponse response)

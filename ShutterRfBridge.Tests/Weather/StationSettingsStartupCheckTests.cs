@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
 namespace ShutterRfBridge.Tests.Weather;
@@ -22,7 +23,7 @@ public sealed class StationSettingsStartupCheckTests
                 (LogLevel.Error, "Invalid station setting: first"),
                 (LogLevel.Error, "Invalid station setting: second")
             ],
-            _logger.Collector.GetSnapshot().Select(record => (record.Level, record.Message)));
+            _logger.Collector.GetLevelsAndMessages());
     }
 
     [Fact]
