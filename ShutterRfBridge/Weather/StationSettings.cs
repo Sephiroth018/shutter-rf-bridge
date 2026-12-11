@@ -16,7 +16,7 @@ public record StationSettings(
     public const string StationsKey = "Weather:Stations";
     public const string DetectedRainKey = "Weather:DetectedRainMillimetres";
 
-    /// <summary>The detected-rain value when none is set: above 0, below the gauge's resolution of 0.1 mm.</summary>
+    /// <summary>The detected-rain value when none is set: above 0, below the gauge's resolution.</summary>
     public const double DefaultDetectedRainMillimetres = 0.01;
 
     internal static StationSettings Read(IConfiguration configuration)

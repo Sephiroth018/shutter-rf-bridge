@@ -11,15 +11,18 @@ public class RainReporter
     // shutters closing once the rain has begun.
     private const int StepCount = 3;
 
-    /// <summary>How long a request waits for the stations' measurements: the endpoint answers quickly.</summary>
+    /// <summary>
+    ///     How long a request waits for the stations' measurements: the endpoint answers quickly, unlike the
+    ///     nowcast's (confirmed in the running API).
+    /// </summary>
     public static readonly TimeSpan StationWaitLimit = TimeSpan.FromSeconds(10);
 
     // A run comes every 15 minutes, so an older one means several runs are missing; it still covers the steps asked
     // for, since a run reaches 3 hours ahead.
     private static readonly TimeSpan StalenessLimit = TimeSpan.FromMinutes(90);
 
-    // A measurement comes every 10 minutes, less than 5 minutes after its interval ends, so an older one means
-    // several are missing.
+    // A measurement comes every 10 minutes, less than 5 minutes after its interval ends (confirmed in the running
+    // API), so an older one means several are missing.
     private static readonly TimeSpan MeasurementAgeLimit = TimeSpan.FromMinutes(30);
 
     private readonly NowcastCache _cache;
@@ -107,8 +110,8 @@ public class RainReporter
             return null;
         }
 
-        // In drizzle the gauge stays below its resolution while the detector is active. Any detector minute counts:
-        // shutters closing early cost less than shutters closing late.
+        // In steady drizzle a station reads RR 0.0 with RRM 10: the gauge stays below its resolution of 0.1 mm
+        // (confirmed in the running API). Any detector minute counts: shutters closing early cost less than late.
         var millimetres = measurement.Millimetres ?? 0;
         return measurement.DetectorMinutes > 0
             ? Math.Max(millimetres, _stationSettings.DetectedRainMillimetres)
