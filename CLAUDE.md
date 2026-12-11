@@ -21,6 +21,16 @@ loaded.
   in the CCU (the OpenCCU instance that calls the service).
 - **Hardware suggestions are plug-only:** no soldering, cutting or modifying cases.
 
+## GeoSphere's station measurements
+
+Confirmed in the running API (`/station/current/tawes-v1-10min`) on 2026-12-08:
+
+- **The gauge's resolution is 0.1 mm.** In steady drizzle a station reads `RR` 0.0 with `RRM` 10:
+  the detector is the signal, the gauge stays below its resolution.
+- **A value is available less than 5 minutes after its 10-minute mark**, and the endpoint answers
+  quickly, unlike the nowcast's.
+- **A station that dropped out** shows up with a timestamp a day old, or not at all.
+
 ## Verification
 
 The Definition of done's steps, which CI runs. Changes that reach the radio or the CCU are also

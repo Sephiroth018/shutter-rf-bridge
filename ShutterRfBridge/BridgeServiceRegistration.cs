@@ -20,12 +20,11 @@ internal static class BridgeServiceRegistration
         // Not validated on start: the shutters work without the rain, so an invalid location is only logged.
         services.AddSingleton(provider => Location.Read(provider.GetRequiredService<IConfiguration>()));
         services.AddHostedService<LocationStartupCheck>();
-        // NowcastCache.RefreshTimeout limits the request instead, on the TimeProvider.
-        services.AddHttpClient(NowcastClient.HttpClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
-            // Its default logging writes every request at info level, which would reach the SD card every 15 minutes.
-            .RemoveAllLoggers();
+        AddGeoSphereHttpClient(services, NowcastClient.HttpClientName);
         services.AddSingleton<NowcastClient>();
         services.AddSingleton<NowcastCache>();
+        AddGeoSphereHttpClient(services, StationMeasurementClient.HttpClientName);
+        services.AddSingleton<StationMeasurementClient>();
         services.AddTransient<RainReporter>();
         services.AddSingleton<RainReportLog>();
         services.AddSingleton(TimeProvider.System);
@@ -42,5 +41,13 @@ internal static class BridgeServiceRegistration
         }
 
         return services;
+    }
+
+    private static void AddGeoSphereHttpClient(IServiceCollection services, string name)
+    {
+        // The caller limits each request on the TimeProvider instead, e.g. NowcastCache.RefreshTimeout.
+        services.AddHttpClient(name, client => client.Timeout = Timeout.InfiniteTimeSpan)
+            // Its default logging writes every request at info level, which would reach the SD card on every fetch.
+            .RemoveAllLoggers();
     }
 }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace ShutterRfBridge.Tests.TestSupport;
@@ -30,11 +29,11 @@ internal sealed class NowcastResponseBuilder
     {
         var response = new JsonObject
         {
-            ["reference_time"] = Format(DefaultReferenceTime),
+            ["reference_time"] = GeoSphereTime.Format(DefaultReferenceTime),
             ["media_type"] = "application/json",
             ["type"] = "FeatureCollection",
             ["version"] = "v1",
-            ["timestamps"] = new JsonArray([.. _steps.Select(step => (JsonNode?)Format(step.Time))]),
+            ["timestamps"] = new JsonArray([.. _steps.Select(step => (JsonNode?)GeoSphereTime.Format(step.Time))]),
             ["features"] = new JsonArray([.. Enumerable.Range(0, _featureCount).Select(_ => (JsonNode?)Feature())])
         };
         return response.ToJsonString();
@@ -57,8 +56,4 @@ internal sealed class NowcastResponseBuilder
             }
         }
     };
-
-    // GeoSphere writes times without seconds, e.g. 2026-11-23T18:15+00:00.
-    private static string Format(DateTimeOffset time) =>
-        time.ToString("yyyy-MM-ddTHH:mmzzz", CultureInfo.InvariantCulture);
 }

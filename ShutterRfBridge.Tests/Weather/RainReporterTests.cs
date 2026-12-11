@@ -24,7 +24,9 @@ public sealed class RainReporterTests : IDisposable
     {
         _httpClient = new HttpClient(_handler);
         var log = new RainReportLog(_logger);
-        _cache = new NowcastCache(NowcastClientFactory.Create(_httpClient), _timeProvider, log);
+        _cache = new NowcastCache(
+            new NowcastClient(HttpClientFactorySubstitute.Returning(NowcastClient.HttpClientName, _httpClient)),
+            _timeProvider, log);
         _reporter = new RainReporter(_cache, _timeProvider, log);
     }
 
@@ -204,6 +206,18 @@ public sealed class RainReporterTests : IDisposable
 
         Assert.Null(millimetres);
         Assert.StartsWith(logStart, _logger.LatestRecord.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReportAsync_RequestRejectedWithAReasonWithoutCache_LogsGeoSpheresReason()
+    {
+        _handler.Respond(HttpStatusCode.BadRequest, """{"detail":"Requested point is outside of dataset bounds!"}""");
+
+        await ReportAsync();
+
+        Assert.Equal(
+            "No rain data: request failed: Response status code 400 (Bad Request): Requested point is outside of dataset bounds!",
+            _logger.LatestRecord.Message);
     }
 
     [Fact]

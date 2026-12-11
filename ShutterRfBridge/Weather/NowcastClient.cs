@@ -31,7 +31,9 @@ public class NowcastClient
     ///     Gets the latest run with all its steps: without a start and an end, GeoSphere answers the whole run, up to
     ///     3 hours from its reference time.
     /// </summary>
-    /// <exception cref="HttpRequestException">The request failed or didn't succeed.</exception>
+    /// <exception cref="HttpRequestException">
+    ///     The request failed or didn't succeed, with GeoSphere's reason where it gives one.
+    /// </exception>
     /// <exception cref="IOException">The response broke off while its body was read.</exception>
     /// <exception cref="OperationCanceledException">
     ///     The request was cancelled: a <see cref="TaskCanceledException" /> while it is sent, the base type while
@@ -47,8 +49,8 @@ public class NowcastClient
                 string.Create(CultureInfo.InvariantCulture, $"{coordinates.Latitude},{coordinates.Longitude}")
         });
         var httpClient = _httpClientFactory.CreateClient(HttpClientName);
-        var response = await httpClient.GetFromJsonAsync<NowcastResponse>(url, JsonOptions, cancellationToken)
-                       ?? throw new JsonException("The nowcast response is null.");
+        var response =
+            await GeoSphereRequest.GetFromJsonAsync<NowcastResponse>(httpClient, url, JsonOptions, cancellationToken);
         return response.ToNowcast();
     }
 

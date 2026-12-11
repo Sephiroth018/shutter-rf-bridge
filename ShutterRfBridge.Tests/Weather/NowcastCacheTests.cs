@@ -22,8 +22,9 @@ public sealed class NowcastCacheTests : IDisposable
     public NowcastCacheTests()
     {
         _httpClient = new HttpClient(_handler);
-        _cache = new NowcastCache(NowcastClientFactory.Create(_httpClient), _timeProvider,
-            new RainReportLog(_logger));
+        _cache = new NowcastCache(
+            new NowcastClient(HttpClientFactorySubstitute.Returning(NowcastClient.HttpClientName, _httpClient)),
+            _timeProvider, new RainReportLog(_logger));
     }
 
     public void Dispose()
