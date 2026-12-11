@@ -56,24 +56,26 @@ public record StationSettings(
             return [];
         }
 
-        return stationIds;
+        // A station listed twice would be requested and logged twice.
+        return [.. stationIds.Distinct()];
     }
 
     private static double ReadDetectedRainMillimetres(IConfigurationSection section, List<string> problems)
     {
-        if (section.Value is not { } text)
+        // Missing, it has neither a value nor entries; written as an object or a list, it has entries only.
+        if (section.Value is null && !section.GetChildren().Any())
         {
             return DefaultDetectedRainMillimetres;
         }
 
-        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var millimetres)
+        if (double.TryParse(section.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var millimetres)
             && double.IsFinite(millimetres) && millimetres > 0)
         {
             return millimetres;
         }
 
         problems.Add(string.Create(CultureInfo.InvariantCulture,
-            $"{DetectedRainKey} \"{text}\" not a number above 0, {DefaultDetectedRainMillimetres} used"));
+            $"{DetectedRainKey} \"{section.Value}\" not a number above 0, {DefaultDetectedRainMillimetres} used"));
         return DefaultDetectedRainMillimetres;
     }
 }

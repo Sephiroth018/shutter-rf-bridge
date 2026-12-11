@@ -25,6 +25,14 @@ public sealed class StationSettingsTests
         AssertSettings(settings, ["11035", "5904"], 0.01, []);
     }
 
+    [Fact]
+    public void Read_StationListedTwice_ReturnsItOnce()
+    {
+        var settings = ReadJson("""{"Weather":{"Stations":["11035","5904","11035"]}}""");
+
+        AssertSettings(settings, ["11035", "5904"], 0.01, []);
+    }
+
     [Theory]
     [InlineData("[\"11035\",\"abc\"]", "Weather:Stations off, not a station ID: Weather:Stations:1 \"abc\"")]
     [InlineData("[\"\",\"11035\"]", "Weather:Stations off, not a station ID: Weather:Stations:0 \"\"")]
@@ -57,6 +65,8 @@ public sealed class StationSettingsTests
     [InlineData("\"0,05\"", "0,05")]
     [InlineData("\"NaN\"", "NaN")]
     [InlineData("\"Infinity\"", "Infinity")]
+    [InlineData("{\"Value\":0.05}", "")]
+    [InlineData("[0.05]", "")]
     public void Read_InvalidDetectedRain_ReturnsTheDefaultAndTheProblem(string detectedRain, string text)
     {
         var settings = ReadWeatherSetting("DetectedRainMillimetres", detectedRain);
