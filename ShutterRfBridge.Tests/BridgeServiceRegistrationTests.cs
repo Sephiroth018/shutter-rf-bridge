@@ -46,7 +46,7 @@ public sealed class BridgeServiceRegistrationTests
         _settings[key] = value;
 
         var exception = Record.Exception(ValidateStartup);
-        var location = ResolveLocation();
+        var location = Resolve<Location>();
 
         Assert.Null(exception);
         Assert.IsType<InvalidLocation>(location);
@@ -58,7 +58,7 @@ public sealed class BridgeServiceRegistrationTests
         _settings["Weather:Location"] = string.Empty;
 
         var exception = Record.Exception(ValidateStartup);
-        var location = ResolveLocation();
+        var location = Resolve<Location>();
 
         Assert.Null(exception);
         Assert.Equal(new InvalidLocation("Weather:Location missing"), location);
@@ -72,8 +72,7 @@ public sealed class BridgeServiceRegistrationTests
         _settings[key] = value;
 
         var exception = Record.Exception(ValidateStartup);
-        using var provider = BuildServiceProvider();
-        var stationSettings = provider.GetRequiredService<StationSettings>();
+        var stationSettings = Resolve<StationSettings>();
 
         Assert.Null(exception);
         Assert.Single(stationSettings.Problems);
@@ -86,11 +85,11 @@ public sealed class BridgeServiceRegistrationTests
         provider.GetRequiredService<IStartupValidator>().Validate();
     }
 
-    private Location ResolveLocation()
+    private TService Resolve<TService>() where TService : notnull
     {
         using var provider = BuildServiceProvider();
 
-        return provider.GetRequiredService<Location>();
+        return provider.GetRequiredService<TService>();
     }
 
     private ServiceProvider BuildServiceProvider()

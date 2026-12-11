@@ -6,26 +6,13 @@ namespace ShutterRfBridge.Tests.Weather;
 
 public sealed class StationSettingsTests
 {
-    [Fact]
-    public void Read_NoSettings_ReturnsNoStationsAndTheDefault()
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"Weather":{"Stations":[]}}""")]
+    [InlineData("""{"Weather":{"Stations":""}}""")]
+    public void Read_NoStationsOrDetectedRain_ReturnsNoStationsAndTheDefaultWithoutProblem(string json)
     {
-        var settings = ReadJson("{}");
-
-        AssertSettings(settings, [], 0.01, []);
-    }
-
-    [Fact]
-    public void Read_EmptyStationList_ReturnsNoStationsWithoutProblem()
-    {
-        var settings = ReadJson("""{"Weather":{"Stations":[]}}""");
-
-        AssertSettings(settings, [], 0.01, []);
-    }
-
-    [Fact]
-    public void Read_EmptyStationValue_ReturnsNoStationsWithoutProblem()
-    {
-        var settings = ReadJson("""{"Weather":{"Stations":""}}""");
+        var settings = ReadJson(json);
 
         AssertSettings(settings, [], 0.01, []);
     }

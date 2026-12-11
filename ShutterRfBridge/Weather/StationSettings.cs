@@ -29,6 +29,13 @@ public record StationSettings(
 
     private static List<string> ReadStationIds(IConfigurationSection section, List<string> problems)
     {
+        // A list has no value of its own, and an empty list reads as an empty value.
+        if (!string.IsNullOrEmpty(section.Value))
+        {
+            problems.Add($"{StationsKey} off, not a list: \"{section.Value}\"");
+            return [];
+        }
+
         List<string> stationIds = [];
         List<string> invalidEntries = [];
         foreach (var entry in section.GetChildren())
@@ -41,13 +48,6 @@ public record StationSettings(
             {
                 invalidEntries.Add($"{entry.Path} \"{entry.Value}\"");
             }
-        }
-
-        // A single value instead of a list has no entries; an empty list reads as an empty value.
-        if (stationIds.Count == 0 && invalidEntries.Count == 0 && !string.IsNullOrEmpty(section.Value))
-        {
-            problems.Add($"{StationsKey} off, not a list: \"{section.Value}\"");
-            return [];
         }
 
         if (invalidEntries.Count > 0)
