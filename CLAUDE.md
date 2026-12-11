@@ -1,10 +1,5 @@
 # CLAUDE.md — shutter-rf-bridge
 
-Three parts: **General** applies to any project, **C#** to any C# project, **Project** to this one
-only; where it overrides a General or C# rule, it wins. General and C# are the shared files
-imported below. Instructions never go in HTML comments; they're stripped before this file is
-loaded.
-
 @.claude/shared/general.md
 
 @.claude/shared/csharp.md
