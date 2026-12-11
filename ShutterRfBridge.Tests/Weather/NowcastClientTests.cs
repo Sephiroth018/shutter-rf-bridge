@@ -127,23 +127,6 @@ public sealed class NowcastClientTests : IDisposable
         await Assert.ThrowsAsync<JsonException>(GetLatestRunAsync);
     }
 
-    [Fact]
-    public void DescribeFailure_CancelledWhileReadingTheBody_ReturnsTimedOut()
-    {
-        // JsonSerializer throws the base type when the token fires while it reads.
-        var reason = NowcastClient.DescribeFailure(new OperationCanceledException());
-
-        Assert.Equal("timed out", reason);
-    }
-
-    [Fact]
-    public void DescribeFailure_OtherException_ReturnsNull()
-    {
-        var reason = NowcastClient.DescribeFailure(new InvalidOperationException());
-
-        Assert.Null(reason);
-    }
-
     private Task<Nowcast> GetLatestRunAsync() =>
         _client.GetLatestRunAsync(Location, TestContext.Current.CancellationToken);
 }

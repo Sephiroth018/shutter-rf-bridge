@@ -85,6 +85,34 @@ public sealed class WeatherControllerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Rain_StationDetectingRainTheNowcastMisses_ReturnsTheDetectedRain()
+    {
+        _application.SetSetting("Weather:Stations:0", "11035");
+        _application.NowcastHandler.Respond(HttpStatusCode.OK,
+            new NowcastResponseBuilder().WithStep(StepTime, 0).Build());
+        _application.StationHandler.Respond(HttpStatusCode.OK, new StationMeasurementResponseBuilder()
+            .WithTimestamps(StepTime.AddMinutes(-10))
+            .WithStation("11035", [0.0], [10])
+            .Build());
+
+        var response = await _application.GetAsync("/weather/rain");
+
+        Assert.Equal("0.01", await ReadBody(response));
+    }
+
+    [Fact]
+    public async Task Rain_InvalidLocationWithStations_ReturnsAnErrorWithoutAskingTheStations()
+    {
+        _application.SetSetting("Weather:Location:Latitude", "91");
+        _application.SetSetting("Weather:Stations:0", "11035");
+
+        var response = await _application.GetAsync("/weather/rain");
+
+        Assert.Equal(StatusCodes.Status500InternalServerError, response.StatusCode);
+        await _application.StationHandler.ReceivedRequests(0);
+    }
+
+    [Fact]
     public async Task Rain_InvalidLocation_ReturnsAnErrorWithoutTheProblem()
     {
         _application.SetSetting("Weather:Location:Latitude", "91");
@@ -106,7 +134,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
         await _application.GetAsync("/weather/rain");
 
         Assert.Equal([(LogLevel.Error, Message), (LogLevel.Warning, Message)],
-            logger.Collector.GetSnapshot().Select(record => (record.Level, record.Message)));
+            logger.Collector.GetLevelsAndMessages());
     }
 
     private static async Task<string> ReadBody(HttpResponse response)

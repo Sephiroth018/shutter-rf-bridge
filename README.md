@@ -3,7 +3,8 @@
 Controls radio-controlled external blinds and roller shutters over HTTP. A service on a Raspberry
 Pi 4 sends the shutters' 433 MHz remote control codes, which look like the Dooya protocol of many
 rebranded tubular motors, through a CC1101 transceiver and offers them as an HTTP API. It also
-reports how much rain falls at the configured coordinates, from GeoSphere Austria's rain nowcast.
+reports how much rain falls at the configured coordinates, from GeoSphere Austria's rain nowcast
+and, optionally, the measurements of nearby weather stations.
 
 The service was written for an OpenCCU instance (the CCU below), whose CUxD devices call the API.
 Nothing in it needs OpenCCU, though: any HTTP client in its allow-list can use it.
@@ -159,10 +160,11 @@ timer and a program that bring in the rain. [Set up OpenCCU](docs/openccu-setup.
 - **Run times are at most 65 seconds** (see [Channels](docs/openccu-setup.md#channels)).
 - **A restart of the service drops pending timed Stops**, so a shutter in a partial move runs to
   its end.
-- **The rain is radar-based:** it misses light drizzle and very local showers, and lags by about
+- **The nowcast is radar-based:** it misses light drizzle and very local showers, and lags by about
   30 minutes. Reporting the next 45 minutes makes up for the lag, but means shutters also close
-  for a shower that passes by. That's enough for "keep closed while it rains", not for protecting
-  anything from a sudden shower.
+  for a shower that passes by. Stations catch the drizzle, but only where they stand, and up to
+  15 minutes late. That's enough for "keep closed while it rains", not for protecting anything
+  from a sudden shower.
 
 ## HTTP API
 
@@ -215,24 +217,35 @@ curl -i -X POST http://127.0.0.1:5080/shutters/3/down/500/10000
 
 `GET /weather/rain` answers `200 OK` with one line of plain text, unless the location is invalid:
 
-- **A number:** the millimetres of rain at the configured coordinates in the heaviest of the
-  current 15 minutes and the next two, leaving out any without a value, with a decimal point
-  (`0`, `0.3`). Snow counts as rain: the nowcast gives all precipitation as millimetres of water,
-  so 1 mm is about 1 cm of fresh snow.
-- **`unknown`:** there is no nowcast run to answer from, the run is older than 90 minutes, or it
-  has no value for any of the three steps.
+- **A number:** the millimetres of the heaviest rain, with a decimal point (`0`, `0.3`), out of the
+  nowcast's current 15 minutes at the configured coordinates and its next two, and each configured
+  station's latest 10 minutes. A 10-minute and a 15-minute amount are compared as they are. Snow
+  counts as rain: both give all precipitation as millimetres of water, so 1 mm is about 1 cm of
+  fresh snow.
+- **`unknown`:** neither the nowcast nor any station has a value.
+
+The nowcast has no value when there is no run to answer from, the run is older than 90 minutes,
+or it has no value for any of the three steps. A station has none when its measurement is older
+than 30 minutes or missing, or the stations' request failed or took longer than 10 seconds.
+
+A station's amount is its gauge's, raised to `Weather:DetectedRainMillimetres` (0.01 mm by
+default) while its rain detector is active: in drizzle, the gauge stays below its resolution of
+0.1 mm. Any one station is enough; there is no weighting by distance.
 
 Without a valid location (the `Location` block left out, or a coordinate missing, empty, not a
-number or out of range), it answers `500 Internal Server Error` without a body, and the log names
-the problem.
+number or out of range), it answers `500 Internal Server Error` without a body, stations or not,
+and the log names the problem.
 
 The answers come from the latest run of GeoSphere Austria's 1 km rain nowcast
 (`nowcast-v1-15min-1km`), which reaches 3 hours ahead. The service keeps the run in memory and
 fetches a new one at most once per 15-minute step, on the first request in that step, so clients
-may ask more often. A request waits up to 15 seconds for that fetch; if it fails or takes longer,
-the request is answered from the run fetched before, and the fetch goes on in the background for
-up to 2 minutes. After a restart, the first request has no run to fall back on. To try it on the
-Pi:
+may ask more often without fetching the nowcast more often. A request waits up to 15 seconds for
+that fetch; if it fails or takes longer, the request is answered from the run fetched before, and
+the fetch goes on in the background for up to 2 minutes. After a restart, the first request has
+no run to fall back on.
+
+The stations' measurements (`tawes-v1-10min`) are fetched on every request, alongside the
+nowcast. To try it on the Pi:
 
 ```bash
 curl http://127.0.0.1:5080/weather/rain
@@ -258,12 +271,17 @@ The settings:
 | `Bridge:RemoteId` | The remote's ID, as a decimal number or `0x…` hex, in quotes; at most 28 bits. |
 | `Bridge:AllowedClients` | The IP addresses allowed to send commands, as a list: the CCU's, and `127.0.0.1` for checks with `curl` on the Pi. |
 | `Weather:Location:Latitude`, `Weather:Location:Longitude` | The coordinates for the nowcast endpoint, in decimal degrees. In the settings file, remove the `//` in front of the `Location` block to fill them in. |
+| `Weather:Stations` | Optional: the IDs of GeoSphere's weather stations whose measured rain also counts, as a list of numbers in quotes. Find them in GeoSphere's [station metadata](https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min/metadata); a station needs the parameters `RR` and `RRM`. |
+| `Weather:DetectedRainMillimetres` | Optional: what a station counts as while its rain detector is active but its gauge reads less, a number above 0. Default `0.01`. |
 | `Urls` | The address and port the service listens on: `http://0.0.0.0:5080` in the settings file. |
 
 The service doesn't start if the remote ID is missing or too large, the allow-list is empty, or an
 entry isn't an IP address; the journal says which. An invalid location stops neither the service
 nor the shutters: it logs an error at startup naming the problem, and the rain endpoint answers an
-error (see [Rain](#rain)).
+error (see [Rain](#rain)). Neither do invalid station settings, which log an error at startup:
+an invalid station list switches the stations off, and an invalid detected-rain value falls back
+to the default. An unknown station ID makes GeoSphere reject the whole request, which the log
+names on each request.
 
 ## Logging
 
@@ -271,11 +289,12 @@ The service logs with [NLog](https://nlog-project.org/):
 
 - **Debug:** each rain amount answered.
 - **Information:** each command received, each timed Stop queued and each command sent.
-- **Warning:** refused and rejected requests; each rain request answered from an older nowcast
-  run, with its age and the reason, or without rain data, with the reason; and each nowcast fetch
-  that took longer than 15 seconds, with its duration, or that failed after that. During a
-  GeoSphere outage that's one or two entries per request.
-- **Error:** an invalid location, once at startup; a command that failed to send, after which the
+- **Warning:** refused and rejected requests; for each rain request, the nowcast answered from an
+  older run, with its age and the reason, or without rain data, with the reason; the stations
+  without rain data, with the reason, and each station left out, with the age of its
+  measurement; and each nowcast fetch that took longer than 15 seconds, with its duration, or that
+  failed after that. During a GeoSphere outage that's two or three entries per request.
+- **Error:** an invalid location or station setting, once at startup; a command that failed to send, after which the
   service goes on with the next one; and an unexpected error, which stops the service so that
   systemd restarts it (up to 5 times in 5 minutes).
 

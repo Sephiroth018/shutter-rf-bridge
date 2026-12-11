@@ -53,17 +53,4 @@ public class NowcastClient
             await GeoSphereRequest.GetFromJsonAsync<NowcastResponse>(httpClient, url, JsonOptions, cancellationToken);
         return response.ToNowcast();
     }
-
-    /// <summary>
-    ///     Why <see cref="GetLatestRunAsync" /> failed with <paramref name="exception" />, or <see langword="null" />
-    ///     when it isn't one of the failures it documents.
-    /// </summary>
-    public static string? DescribeFailure(Exception exception) => exception switch
-    {
-        // An IOException (HttpIOException) comes from a response that breaks off while its body is read.
-        HttpRequestException or IOException => $"request failed: {exception.Message}",
-        OperationCanceledException => "timed out",
-        JsonException => $"unreadable response: {exception.Message}",
-        _ => null
-    };
 }
