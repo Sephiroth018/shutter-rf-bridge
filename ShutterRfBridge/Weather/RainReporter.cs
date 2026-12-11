@@ -43,7 +43,7 @@ public class RainReporter
             return ReportFromCache(now, $"no answer within {NowcastCache.WaitLimit.TotalSeconds} s");
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested
-                                          && NowcastClient.DescribeFailure(exception) is { } reason)
+                                          && GeoSphereRequest.DescribeFailure(exception) is { } reason)
         {
             return ReportFromCache(now, reason);
         }
