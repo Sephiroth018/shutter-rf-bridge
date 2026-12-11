@@ -23,17 +23,26 @@ public sealed class RainReportLogTests
     }
 
     [Fact]
-    public void RecordUnknown_UnknownAgain_LogsAWarningEachTime()
+    public void RecordNoNowcastRain_Again_LogsAWarningEachTime()
     {
-        _log.RecordUnknown("request failed");
+        _log.RecordNoNowcastRain("request failed");
 
-        _log.RecordUnknown("unreadable response");
+        _log.RecordNoNowcastRain("unreadable response");
 
         Assert.Equal(
             [
-                (LogLevel.Warning, "No rain data: request failed"),
-                (LogLevel.Warning, "No rain data: unreadable response")
+                (LogLevel.Warning, "No rain data from the nowcast: request failed"),
+                (LogLevel.Warning, "No rain data from the nowcast: unreadable response")
             ],
+            LoggedEntries());
+    }
+
+    [Fact]
+    public void RecordInvalidStationSetting_AnyProblem_LogsItAsAnError()
+    {
+        _log.RecordInvalidStationSetting("Weather:Stations off, not a list: \"11035\"");
+
+        Assert.Equal([(LogLevel.Error, "Invalid station setting: Weather:Stations off, not a list: \"11035\"")],
             LoggedEntries());
     }
 

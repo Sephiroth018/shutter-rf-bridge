@@ -13,8 +13,8 @@ namespace ShutterRfBridge.Tests.TestSupport;
 /// <summary>
 ///     The service in-process, in the Development environment with its dry-run transmitter, made-up remote ID and
 ///     localhost allow-list. The <see cref="TransmitWorker" /> is left out, so the received commands stay in the
-///     <see cref="TransmitQueue" /> for the test to take. The nowcast's requests go to <see cref="NowcastHandler" />,
-///     never to GeoSphere.
+///     <see cref="TransmitQueue" /> for the test to take. The nowcast's requests go to <see cref="NowcastHandler" />
+///     and the stations' to <see cref="StationHandler" />, never to GeoSphere.
 /// </summary>
 internal sealed class BridgeApplication : WebApplicationFactory<Program>
 {
@@ -24,6 +24,9 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
     public TransmitQueue Queue => Services.GetRequiredService<TransmitQueue>();
 
     public SubstitutableHttpMessageHandler NowcastHandler { get; } =
+        Substitute.For<SubstitutableHttpMessageHandler>();
+
+    public SubstitutableHttpMessageHandler StationHandler { get; } =
         Substitute.For<SubstitutableHttpMessageHandler>();
 
     /// <summary>Overrides a configuration value; call before the first request.</summary>
@@ -67,6 +70,8 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
             services.Remove(services.Single(service => service.ImplementationType == typeof(TransmitWorker)));
             services.AddHttpClient(NowcastClient.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
+            services.AddHttpClient(StationMeasurementClient.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => StationHandler);
             foreach (var service in _replacedServices)
             {
                 services.Add(service);

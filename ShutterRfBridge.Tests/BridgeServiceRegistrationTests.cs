@@ -64,6 +64,21 @@ public sealed class BridgeServiceRegistrationTests
         Assert.Equal(new InvalidLocation("Weather:Location missing"), location);
     }
 
+    [Theory]
+    [InlineData("Weather:Stations:0", "abc")]
+    [InlineData("Weather:DetectedRainMillimetres", "-1")]
+    public void AddBridgeServices_InvalidStationSetting_StartsWithTheProblem(string key, string value)
+    {
+        _settings[key] = value;
+
+        var exception = Record.Exception(ValidateStartup);
+        using var provider = BuildServiceProvider();
+        var stationSettings = provider.GetRequiredService<StationSettings>();
+
+        Assert.Null(exception);
+        Assert.Single(stationSettings.Problems);
+    }
+
     private void ValidateStartup()
     {
         using var provider = BuildServiceProvider();
