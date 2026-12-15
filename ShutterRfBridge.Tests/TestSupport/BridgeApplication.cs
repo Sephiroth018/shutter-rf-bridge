@@ -14,13 +14,13 @@ namespace ShutterRfBridge.Tests.TestSupport;
 ///     The service in-process, in the Development environment with its dry-run transmitter, made-up remote ID and
 ///     localhost allow-list. The <see cref="TransmitWorker" /> is left out, so the received commands stay in the
 ///     <see cref="TransmitQueue" /> for the test to take. The nowcast's requests go to <see cref="NowcastHandler" />,
-///     or with <see cref="RedirectGeoSphere" /> to a local server, never to GeoSphere.
+///     or to the handler given to <see cref="ReplaceGeoSphereHandlers" />, never to GeoSphere.
 /// </summary>
 internal sealed class BridgeApplication : WebApplicationFactory<Program>
 {
     private readonly List<ServiceDescriptor> _replacedServices = [];
     private readonly Dictionary<string, string?> _settings = [];
-    private GeoSphereServer? _geoSphereServer;
+    private HttpMessageHandler? _geoSphereHandler;
 
     public TransmitQueue Queue => Services.GetRequiredService<TransmitQueue>();
 
@@ -40,12 +40,12 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    ///     Sends the requests for GeoSphere to <paramref name="server" /> over real HTTP instead of to the substituted
+    ///     Sends the requests of every GeoSphere client to <paramref name="handler" /> instead of to the substituted
     ///     handlers; call before the first request.
     /// </summary>
-    public void RedirectGeoSphere(GeoSphereServer server)
+    public void ReplaceGeoSphereHandlers(HttpMessageHandler handler)
     {
-        _geoSphereServer = server;
+        _geoSphereHandler = handler;
     }
 
     /// <summary>Sends a <c>POST</c> without a body from <paramref name="client" /> and returns the status code.</summary>
@@ -76,14 +76,11 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
         {
             services.Remove(services.Single(service => service.ImplementationType == typeof(TransmitWorker)));
             services.AddHttpClient(NowcastClient.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => RedirectHandlerOr(NowcastHandler));
+                .ConfigurePrimaryHttpMessageHandler(() => _geoSphereHandler ?? NowcastHandler);
             foreach (var service in _replacedServices)
             {
                 services.Add(service);
             }
         });
     }
-
-    private HttpMessageHandler RedirectHandlerOr(HttpMessageHandler substitute) =>
-        _geoSphereServer is { } server ? new GeoSphereRedirectHandler(server) : substitute;
 }

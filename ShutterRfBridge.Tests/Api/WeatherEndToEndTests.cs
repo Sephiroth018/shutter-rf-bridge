@@ -27,7 +27,7 @@ public sealed class WeatherEndToEndTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await _server.StartAsync();
-        _application.RedirectGeoSphere(_server);
+        _application.ReplaceGeoSphereHandlers(new GeoSphereRedirectHandler(_server));
         _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
         _application.ReplaceService(new RainReportLog(_logger));
     }
