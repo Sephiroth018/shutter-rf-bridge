@@ -1,4 +1,4 @@
-namespace ShutterRfBridge.Tests.TestSupport;
+namespace ShutterRfBridge.EndToEndTests.TestSupport;
 
 /// <summary>
 ///     Sends a request meant for GeoSphere to <paramref name="server" /> instead, over real HTTP with its path and

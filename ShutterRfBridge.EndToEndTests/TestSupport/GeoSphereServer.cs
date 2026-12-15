@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 
-namespace ShutterRfBridge.Tests.TestSupport;
+namespace ShutterRfBridge.EndToEndTests.TestSupport;
 
 /// <summary>
 ///     A local server that plays GeoSphere over real HTTP: it answers each dataset path it was given and any other with

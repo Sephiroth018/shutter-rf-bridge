@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="NSubstitute.Analyzers.CSharp" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\ShutterRfBridge.Tests\TestSupport\BridgeApplication.cs" Link="TestSupport\BridgeApplication.cs" />
+    <Compile Include="..\ShutterRfBridge.Tests\TestSupport\HttpResponseExtensions.cs" Link="TestSupport\HttpResponseExtensions.cs" />
+    <Compile Include="..\ShutterRfBridge.Tests\TestSupport\SubstitutableHttpMessageHandler.cs" Link="TestSupport\SubstitutableHttpMessageHandler.cs" />
+    <None Update="Recordings\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ShutterRfBridge\ShutterRfBridge.csproj" />
+  </ItemGroup>
+
+</Project>

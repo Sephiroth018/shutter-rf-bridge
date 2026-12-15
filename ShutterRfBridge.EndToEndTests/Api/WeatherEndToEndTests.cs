@@ -1,10 +1,11 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
+using ShutterRfBridge.EndToEndTests.TestSupport;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
-namespace ShutterRfBridge.Tests.Api;
+namespace ShutterRfBridge.EndToEndTests.Api;
 
 /// <summary>
 ///     The rain over real HTTP, from a local server with answers recorded from GeoSphere's API. Only what the tests
