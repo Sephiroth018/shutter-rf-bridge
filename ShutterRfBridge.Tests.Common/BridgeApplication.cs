@@ -8,7 +8,7 @@ using NSubstitute;
 using ShutterRfBridge.Transmission;
 using ShutterRfBridge.Weather;
 
-namespace ShutterRfBridge.Tests.TestSupport;
+namespace ShutterRfBridge.Tests.Common;
 
 /// <summary>
 ///     The service in-process, in the Development environment with its dry-run transmitter, made-up remote ID and

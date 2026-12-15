@@ -2,7 +2,7 @@ using System.Net;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using ShutterRfBridge.EndToEndTests.TestSupport;
-using ShutterRfBridge.Tests.TestSupport;
+using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Weather;
 
 namespace ShutterRfBridge.EndToEndTests.Api;

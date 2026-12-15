@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ShutterRfBridge\ShutterRfBridge.csproj" />
+    <ProjectReference Include="..\ShutterRfBridge.Tests.Common\ShutterRfBridge.Tests.Common.csproj" />
   </ItemGroup>
 
 </Project>

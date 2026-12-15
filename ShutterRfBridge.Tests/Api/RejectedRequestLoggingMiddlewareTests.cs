@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using ShutterRfBridge.Api;
-using ShutterRfBridge.Tests.TestSupport;
+using ShutterRfBridge.Tests.Common;
 
 namespace ShutterRfBridge.Tests.Api;
 

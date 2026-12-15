@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using ShutterRfBridge.Tests.TestSupport;
+using ShutterRfBridge.Tests.Common;
 
 namespace ShutterRfBridge.Tests;
 

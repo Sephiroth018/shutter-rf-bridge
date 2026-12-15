@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using ShutterRfBridge.Remote;
-using ShutterRfBridge.Tests.TestSupport;
+using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Transmission;
 
 namespace ShutterRfBridge.Tests.Api;

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
+using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 

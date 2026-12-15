@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 
-namespace ShutterRfBridge.Tests.TestSupport;
+namespace ShutterRfBridge.Tests.Common;
 
 internal static class HttpResponseExtensions
 {
