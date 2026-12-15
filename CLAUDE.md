@@ -47,8 +47,9 @@ Exceptions to the shared testing rules:
 - **The end-to-end project measures no coverage:** its tests run lines without checking them
   closely. Unit and smoke tests count, since only the smoke tests cover `Program` and the
   controllers' routes.
-- **`ShutterRfBridge` grants `InternalsVisibleTo` to all three test projects**, since the end-to-end
-  tests replace internal services too. `ShutterRfBridge.Tests.Common` grants it to the other two.
+- **`ShutterRfBridge` grants `InternalsVisibleTo` beyond its own test project**: to the end-to-end
+  project, whose tests replace internal services, and to `ShutterRfBridge.Tests.Common`, whose
+  `BridgeApplication` uses internal types. The latter grants it to both test projects in turn.
 - **`Unit/` and `Smoke/` come above the folders that mirror the production project.**
 
 The end-to-end tests' server:
