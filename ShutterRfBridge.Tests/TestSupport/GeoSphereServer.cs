@@ -46,7 +46,7 @@ internal sealed class GeoSphereServer : IAsyncDisposable
 
     /// <summary>
     ///     Answers a request to <paramref name="path" /> with the first half of <paramref name="body" />, then drops
-    ///     the connection.
+    ///     the connection. Good for one request: only the first one's abort waits for the client to have the headers.
     /// </summary>
     public void BreakOff(string path, byte[] body)
     {
