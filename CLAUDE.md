@@ -38,6 +38,8 @@ Three kinds of tests, kept apart:
   server that plays GeoSphere. They cover one good path, one error path and what other tests can't
   reach.
 
+`ShutterRfBridge.Tests.Common` holds only the test support that both test projects use.
+
 Exceptions to the shared testing rules:
 
 - **The end-to-end tests use HTTP on the loopback address and a hand-written server**, because a
@@ -45,8 +47,8 @@ Exceptions to the shared testing rules:
 - **The end-to-end project measures no coverage:** its tests run lines without checking them
   closely. Unit and smoke tests count, since only the smoke tests cover `Program` and the
   controllers' routes.
-- **`ShutterRfBridge` grants `InternalsVisibleTo` to the end-to-end project too**, which replaces
-  internal services.
+- **`ShutterRfBridge` grants `InternalsVisibleTo` to all three test projects**, since the end-to-end
+  tests replace internal services too. `ShutterRfBridge.Tests.Common` grants it to the other two.
 - **`Unit/` and `Smoke/` come above the folders that mirror the production project.**
 
 The end-to-end tests' server:
