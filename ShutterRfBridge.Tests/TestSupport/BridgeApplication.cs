@@ -14,12 +14,13 @@ namespace ShutterRfBridge.Tests.TestSupport;
 ///     The service in-process, in the Development environment with its dry-run transmitter, made-up remote ID and
 ///     localhost allow-list. The <see cref="TransmitWorker" /> is left out, so the received commands stay in the
 ///     <see cref="TransmitQueue" /> for the test to take. The nowcast's requests go to <see cref="NowcastHandler" />,
-///     never to GeoSphere.
+///     or with <see cref="RedirectGeoSphere" /> to a local server, never to GeoSphere.
 /// </summary>
 internal sealed class BridgeApplication : WebApplicationFactory<Program>
 {
     private readonly List<ServiceDescriptor> _replacedServices = [];
     private readonly Dictionary<string, string?> _settings = [];
+    private GeoSphereServer? _geoSphereServer;
 
     public TransmitQueue Queue => Services.GetRequiredService<TransmitQueue>();
 
@@ -36,6 +37,15 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
     public void ReplaceService<TService>(TService instance) where TService : class
     {
         _replacedServices.Add(ServiceDescriptor.Singleton(instance));
+    }
+
+    /// <summary>
+    ///     Sends the requests of every GeoSphere client to <paramref name="server" /> over real HTTP, in place of any
+    ///     substituted handler; call before the first request.
+    /// </summary>
+    public void RedirectGeoSphere(GeoSphereServer server)
+    {
+        _geoSphereServer = server;
     }
 
     /// <summary>Sends a <c>POST</c> without a body from <paramref name="client" /> and returns the status code.</summary>
@@ -67,6 +77,17 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
             services.Remove(services.Single(service => service.ImplementationType == typeof(TransmitWorker)));
             services.AddHttpClient(NowcastClient.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
+            if (_geoSphereServer is { } server)
+            {
+                // After the substituted handlers, since the last primary handler wins.
+                string[] clientNames = [NowcastClient.HttpClientName, StationMeasurementClient.HttpClientName];
+                foreach (var clientName in clientNames)
+                {
+                    services.AddHttpClient(clientName)
+                        .ConfigurePrimaryHttpMessageHandler(() => new GeoSphereRedirectHandler(server));
+                }
+            }
+
             foreach (var service in _replacedServices)
             {
                 services.Add(service);

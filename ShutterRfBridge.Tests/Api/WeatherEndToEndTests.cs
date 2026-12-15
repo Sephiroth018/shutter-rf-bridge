@@ -1,0 +1,88 @@
+using System.Globalization;
+using System.Net;
+using Microsoft.Extensions.Logging.Testing;
+using Microsoft.Extensions.Time.Testing;
+using ShutterRfBridge.Tests.TestSupport;
+using ShutterRfBridge.Weather;
+
+namespace ShutterRfBridge.Tests.Api;
+
+/// <summary>
+///     The rain over real HTTP, from a local server with answers recorded from GeoSphere's API. Only what the tests
+///     with a substituted handler can't show.
+/// </summary>
+public sealed class WeatherEndToEndTests : IAsyncLifetime
+{
+    private const string NowcastPath = "/v1/timeseries/forecast/nowcast-v1-15min-1km";
+
+    // Recorded at 16:54 UTC for the town centre of Milevsko; the run's reference time is 16:30.
+    private const string RainRecording = "nowcast-rain.json";
+
+    // In the 17:45 step: it and the next two have 0.06, 0.06 and 0.05 mm, the steps before them 0.07 mm.
+    private static readonly DateTimeOffset Now = new(2026, 12, 15, 17, 50, 0, TimeSpan.Zero);
+
+    private readonly BridgeApplication _application = new();
+    private readonly FakeLogger<RainReportLog> _logger = new();
+    private readonly GeoSphereServer _server = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        await _server.StartAsync();
+        _application.RedirectGeoSphere(_server);
+        _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
+        _application.ReplaceService(new RainReportLog(_logger));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _application.DisposeAsync();
+        await _server.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Rain_RecordedNowcast_ReturnsTheHeaviestStepsAmount()
+    {
+        SetLocation(49.451, 14.36);
+        _server.Respond(NowcastPath, HttpStatusCode.OK, ReadRecording(RainRecording));
+
+        var response = await _application.GetAsync("/weather/rain");
+
+        Assert.Equal("0.06", await response.ReadBody());
+    }
+
+    [Fact]
+    public async Task Rain_RecordedRejection_ReturnsUnknownAndLogsGeoSpheresReason()
+    {
+        SetLocation(0, 0);
+        _server.Respond(NowcastPath, HttpStatusCode.BadRequest, ReadRecording("nowcast-outside-dataset.json"));
+
+        var response = await _application.GetAsync("/weather/rain");
+
+        Assert.Equal("unknown", await response.ReadBody());
+        Assert.EndsWith(": Requested point 0.0,0.0 is outside of dataset bounds!", _logger.LatestRecord.Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Rain_BodyBreaksOff_ReturnsUnknownAndLogsTheFailedRequest()
+    {
+        SetLocation(49.451, 14.36);
+        _server.BreakOff(NowcastPath, ReadRecording(RainRecording));
+
+        var response = await _application.GetAsync("/weather/rain");
+
+        Assert.Equal("unknown", await response.ReadBody());
+        Assert.StartsWith("No rain data: request failed: ", _logger.LatestRecord.Message, StringComparison.Ordinal);
+        // Rules out the server's 404 for a wrong path, which is a failed request too.
+        Assert.DoesNotContain("status code", _logger.LatestRecord.Message, StringComparison.Ordinal);
+    }
+
+    private static byte[] ReadRecording(string fileName) =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Recordings", fileName));
+
+    private void SetLocation(double latitude, double longitude)
+    {
+        _application.SetSetting("Weather:Location:Latitude", latitude.ToString(CultureInfo.InvariantCulture));
+        _application.SetSetting("Weather:Location:Longitude", longitude.ToString(CultureInfo.InvariantCulture));
+    }
+}

@@ -26,6 +26,16 @@ Confirmed in the running API (`/station/current/tawes-v1-10min`) on 2026-12-08:
   quickly, unlike the nowcast's.
 - **A station that dropped out** shows up with a timestamp a day old, or not at all.
 
+## Testing
+
+- **Exception to the shared testing rules:** the end-to-end tests of the rain use HTTP on the
+  loopback address and a hand-written server that plays GeoSphere, because a substituted handler
+  can't break off a connection. They cover one good path, one error path and what other tests can't
+  reach.
+- **The server's answers are recordings, never edited**, and made for public places only. The tests
+  don't notice GeoSphere changing its API.
+- **WireMock.Net can't play the server:** it can't break off a body (tried with 2.36.0).
+
 ## Verification
 
 The Definition of done's steps, which CI runs. Changes that reach the radio or the CCU are also
