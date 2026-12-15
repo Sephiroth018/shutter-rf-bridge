@@ -23,12 +23,18 @@ public sealed class WeatherEndToEndTests : IAsyncLifetime
 
     private readonly BridgeApplication _application = new();
     private readonly FakeLogger<RainReportLog> _logger = new();
+    private readonly GeoSphereRedirectHandler _redirectHandler;
     private readonly GeoSphereServer _server = new();
+
+    public WeatherEndToEndTests()
+    {
+        _redirectHandler = new GeoSphereRedirectHandler(_server);
+    }
 
     public async ValueTask InitializeAsync()
     {
         await _server.StartAsync();
-        _application.ReplaceGeoSphereHandlers(new GeoSphereRedirectHandler(_server));
+        _application.ReplaceGeoSphereHandlers(_redirectHandler);
         _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
         _application.ReplaceService(new RainReportLog(_logger));
     }
@@ -36,6 +42,7 @@ public sealed class WeatherEndToEndTests : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         await _application.DisposeAsync();
+        _redirectHandler.Dispose();
         await _server.DisposeAsync();
     }
 

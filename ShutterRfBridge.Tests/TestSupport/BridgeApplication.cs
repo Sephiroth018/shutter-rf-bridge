@@ -75,8 +75,18 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             services.Remove(services.Single(service => service.ImplementationType == typeof(TransmitWorker)));
-            services.AddHttpClient(NowcastClient.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => _geoSphereHandler ?? NowcastHandler);
+            if (_geoSphereHandler is { } handler)
+            {
+                // GeoSphere's are the service's only HTTP clients.
+                services.ConfigureHttpClientDefaults(client =>
+                    client.ConfigurePrimaryHttpMessageHandler(() => handler));
+            }
+            else
+            {
+                services.AddHttpClient(NowcastClient.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
+            }
+
             foreach (var service in _replacedServices)
             {
                 services.Add(service);

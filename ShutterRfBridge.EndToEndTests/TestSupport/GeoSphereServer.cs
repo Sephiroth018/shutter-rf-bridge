@@ -21,7 +21,9 @@ internal sealed class GeoSphereServer : IAsyncDisposable
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
         builder.WebHost.UseKestrelCore().ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
         _application = builder.Build();
-        _application.Run(AnswerAsync);
+        // The pipeline ends in a 404.
+        _application.Use((context, next) =>
+            _answers.TryGetValue(context.Request.Path, out var answer) ? answer(context) : next(context));
     }
 
     /// <summary>The address with the port the system chose; known once the server has started.</summary>
@@ -77,16 +79,5 @@ internal sealed class GeoSphereServer : IAsyncDisposable
         response.StatusCode = (int)status;
         response.ContentType = "application/json";
         response.ContentLength = length;
-    }
-
-    private Task AnswerAsync(HttpContext context)
-    {
-        if (_answers.TryGetValue(context.Request.Path, out var answer))
-        {
-            return answer(context);
-        }
-
-        context.Response.StatusCode = StatusCodes.Status404NotFound;
-        return Task.CompletedTask;
     }
 }
