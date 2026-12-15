@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
@@ -42,7 +41,7 @@ public sealed class WeatherEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Rain_RecordedNowcast_ReturnsTheHeaviestStepsAmount()
     {
-        SetLocation(49.451, 14.36);
+        SetLocation("49.451", "14.36");
         _server.Respond(NowcastPath, HttpStatusCode.OK, ReadRecording(RainRecording));
 
         var response = await _application.GetAsync("/weather/rain");
@@ -53,7 +52,7 @@ public sealed class WeatherEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Rain_RecordedRejection_ReturnsUnknownAndLogsGeoSpheresReason()
     {
-        SetLocation(0, 0);
+        SetLocation("0", "0");
         _server.Respond(NowcastPath, HttpStatusCode.BadRequest, ReadRecording("nowcast-outside-dataset.json"));
 
         var response = await _application.GetAsync("/weather/rain");
@@ -66,7 +65,7 @@ public sealed class WeatherEndToEndTests : IAsyncLifetime
     [Fact]
     public async Task Rain_BodyBreaksOff_ReturnsUnknownAndLogsTheFailedRequest()
     {
-        SetLocation(49.451, 14.36);
+        SetLocation("49.451", "14.36");
         _server.BreakOff(NowcastPath, ReadRecording(RainRecording));
 
         var response = await _application.GetAsync("/weather/rain");
@@ -80,9 +79,9 @@ public sealed class WeatherEndToEndTests : IAsyncLifetime
     private static byte[] ReadRecording(string fileName) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Recordings", fileName));
 
-    private void SetLocation(double latitude, double longitude)
+    private void SetLocation(string latitude, string longitude)
     {
-        _application.SetSetting("Weather:Location:Latitude", latitude.ToString(CultureInfo.InvariantCulture));
-        _application.SetSetting("Weather:Location:Longitude", longitude.ToString(CultureInfo.InvariantCulture));
+        _application.SetSetting("Weather:Location:Latitude", latitude);
+        _application.SetSetting("Weather:Location:Longitude", longitude);
     }
 }

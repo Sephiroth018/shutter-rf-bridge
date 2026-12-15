@@ -40,8 +40,8 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    ///     Sends the requests of every GeoSphere client to <paramref name="server" /> over real HTTP, in place of any
-    ///     substituted handler; call before the first request.
+    ///     Sends the requests for GeoSphere to <paramref name="server" /> over real HTTP instead of to the substituted
+    ///     handlers; call before the first request.
     /// </summary>
     public void RedirectGeoSphere(GeoSphereServer server)
     {
@@ -76,22 +76,14 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
         {
             services.Remove(services.Single(service => service.ImplementationType == typeof(TransmitWorker)));
             services.AddHttpClient(NowcastClient.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
-            if (_geoSphereServer is { } server)
-            {
-                // After the substituted handlers, since the last primary handler wins.
-                string[] clientNames = [NowcastClient.HttpClientName, StationMeasurementClient.HttpClientName];
-                foreach (var clientName in clientNames)
-                {
-                    services.AddHttpClient(clientName)
-                        .ConfigurePrimaryHttpMessageHandler(() => new GeoSphereRedirectHandler(server));
-                }
-            }
-
+                .ConfigurePrimaryHttpMessageHandler(() => RedirectHandlerOr(NowcastHandler));
             foreach (var service in _replacedServices)
             {
                 services.Add(service);
             }
         });
     }
+
+    private HttpMessageHandler RedirectHandlerOr(HttpMessageHandler substitute) =>
+        _geoSphereServer is { } server ? new GeoSphereRedirectHandler(server) : substitute;
 }
