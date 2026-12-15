@@ -11,7 +11,7 @@ namespace ShutterRfBridge.EndToEndTests.Api;
 ///     The rain over real HTTP, from a local server with answers recorded from GeoSphere's API. Only what the tests
 ///     with a substituted handler can't show.
 /// </summary>
-public sealed class WeatherEndToEndTests : IAsyncLifetime
+public sealed class WeatherTests : IAsyncLifetime
 {
     private const string NowcastPath = "/v1/timeseries/forecast/nowcast-v1-15min-1km";
 
@@ -26,7 +26,7 @@ public sealed class WeatherEndToEndTests : IAsyncLifetime
     private readonly GeoSphereRedirectHandler _redirectHandler;
     private readonly GeoSphereServer _server = new();
 
-    public WeatherEndToEndTests()
+    public WeatherTests()
     {
         _redirectHandler = new GeoSphereRedirectHandler(_server);
     }
