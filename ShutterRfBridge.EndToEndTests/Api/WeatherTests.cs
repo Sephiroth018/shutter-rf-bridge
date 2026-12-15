@@ -29,14 +29,14 @@ public sealed class WeatherTests : IAsyncLifetime
     public WeatherTests()
     {
         _redirectHandler = new GeoSphereRedirectHandler(_server);
+        _application.ReplaceGeoSphereHandlers(_redirectHandler);
+        _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
+        _application.ReplaceService(new RainReportLog(_logger));
     }
 
     public async ValueTask InitializeAsync()
     {
         await _server.StartAsync();
-        _application.ReplaceGeoSphereHandlers(_redirectHandler);
-        _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
-        _application.ReplaceService(new RainReportLog(_logger));
     }
 
     public async ValueTask DisposeAsync()

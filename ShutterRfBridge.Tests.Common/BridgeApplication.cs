@@ -40,8 +40,8 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    ///     Sends the requests of every GeoSphere client to <paramref name="handler" /> instead of to the substituted
-    ///     handlers; call before the first request.
+    ///     Sends the requests of every GeoSphere client to <paramref name="handler" />, also those that would go to
+    ///     <see cref="NowcastHandler" />; call before the first request.
     /// </summary>
     public void ReplaceGeoSphereHandlers(HttpMessageHandler handler)
     {
