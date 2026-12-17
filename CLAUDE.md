@@ -47,9 +47,9 @@ Exceptions to the shared testing rules:
 - **The end-to-end project measures no coverage:** its tests run lines without checking them
   closely. Unit and integration tests count, since only the integration tests cover `Program` and
   the controllers' routes.
-- **`ShutterRfBridge` grants `InternalsVisibleTo` beyond its own test project**: to the end-to-end
-  project, whose tests replace internal services, and to `ShutterRfBridge.Tests.Common`, whose
-  `BridgeApplication` uses internal types. The latter grants it to both test projects in turn.
+- **`ShutterRfBridge` grants `InternalsVisibleTo` beyond its own test project**: to
+  `ShutterRfBridge.Tests.Common`, whose `BridgeApplication` uses internal types. That project grants
+  it to both test projects in turn.
 - **`Unit/` and `Integration/` come above the folders that mirror the production project.** The
   integration tests stay in `ShutterRfBridge.Tests` because they test one project; the shared rule's
   `<Solution>.IntegrationTests` is for tests spanning several.
