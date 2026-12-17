@@ -33,10 +33,10 @@ Three kinds of tests, kept apart:
 - **Unit** (`ShutterRfBridge.Tests/Unit/`): one class or a few together, without starting the
   service.
 - **Integration** (`ShutterRfBridge.Tests/Integration/`): the whole service in-process, with
-  GeoSphere and the radio replaced. They cover routing, validation and wiring.
+  GeoSphere, the radio and NLog replaced. They cover routing, validation and wiring.
 - **End-to-end** (`ShutterRfBridge.EndToEndTests/`): the whole service over real HTTP to a local
-  server that plays GeoSphere. They cover one good path, one error path and what other tests can't
-  reach.
+  server that plays GeoSphere, and the only tests with the real NLog. They cover one good path, one
+  error path and what other tests can't reach.
 
 `ShutterRfBridge.Tests.Common` holds only the test support that both test projects use.
 
@@ -62,8 +62,9 @@ The end-to-end tests' server:
 
 ## Verification
 
-The Definition of done's steps, which CI runs. Changes that reach the radio or the CCU are also
-tested by the user on the hardware, as the checklist in the PR's description.
+The Definition of done's steps, which CI runs. The tests run with `--configuration Release`: in Debug,
+coverage is below the threshold. Changes that reach the radio or the CCU are also tested by the user
+on the hardware, as the checklist in the PR's description.
 
 ## Versioning
 

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using ShutterRfBridge.Transmission;
 using ShutterRfBridge.Weather;
@@ -15,12 +16,14 @@ namespace ShutterRfBridge.Tests.Common;
 ///     localhost allow-list. The <see cref="TransmitWorker" /> is left out, so the received commands stay in the
 ///     <see cref="TransmitQueue" /> for the test to take. The nowcast's requests go to <see cref="NowcastHandler" />,
 ///     or to the handler given to <see cref="ReplaceGeoSphereHandlers" />, never to GeoSphere.
+///     Logging is fake unless <see cref="KeepNLog" /> is called.
 /// </summary>
 internal sealed class BridgeApplication : WebApplicationFactory<Program>
 {
     private readonly List<ServiceDescriptor> _replacedServices = [];
     private readonly Dictionary<string, string?> _settings = [];
     private HttpMessageHandler? _geoSphereHandler;
+    private bool _keepsNLog;
 
     public TransmitQueue Queue => Services.GetRequiredService<TransmitQueue>();
 
@@ -48,6 +51,12 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
         _geoSphereHandler = handler;
     }
 
+    /// <summary>Keeps the service's NLog instead of replacing it with fake logging; call before the first request.</summary>
+    public void KeepNLog()
+    {
+        _keepsNLog = true;
+    }
+
     /// <summary>Sends a <c>POST</c> without a body from <paramref name="client" /> and returns the status code.</summary>
     public async Task<int> PostAsync(string path, IPAddress client) =>
         (await SendAsync(HttpMethods.Post, path, client)).StatusCode;
@@ -72,6 +81,11 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(_settings));
+        if (!_keepsNLog)
+        {
+            builder.ConfigureLogging(logging => logging.ClearProviders().AddFakeLogging());
+        }
+
         builder.ConfigureServices(services =>
         {
             services.Remove(services.Single(service => service.ImplementationType == typeof(TransmitWorker)));
