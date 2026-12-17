@@ -3,7 +3,7 @@ using ShutterRfBridge.Remote;
 using ShutterRfBridge.Tests.TestSupport;
 using static ShutterRfBridge.Tests.TestSupport.Cc1101Substitute;
 
-namespace ShutterRfBridge.Tests.Radio;
+namespace ShutterRfBridge.Tests.Unit.Radio;
 
 public sealed class Cc1101TransmitterTests
 {

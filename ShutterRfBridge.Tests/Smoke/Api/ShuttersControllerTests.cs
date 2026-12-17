@@ -3,7 +3,7 @@ using ShutterRfBridge.Remote;
 using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Transmission;
 
-namespace ShutterRfBridge.Tests.Api;
+namespace ShutterRfBridge.Tests.Smoke.Api;
 
 public sealed class ShuttersControllerTests : IAsyncDisposable
 {

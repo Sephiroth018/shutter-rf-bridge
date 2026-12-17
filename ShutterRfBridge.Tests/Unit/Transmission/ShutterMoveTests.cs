@@ -1,7 +1,7 @@
 using ShutterRfBridge.Remote;
 using ShutterRfBridge.Transmission;
 
-namespace ShutterRfBridge.Tests.Transmission;
+namespace ShutterRfBridge.Tests.Unit.Transmission;
 
 public sealed class ShutterMoveTests
 {

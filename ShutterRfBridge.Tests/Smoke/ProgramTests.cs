@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ShutterRfBridge.Tests.Common;
 
-namespace ShutterRfBridge.Tests;
+namespace ShutterRfBridge.Tests.Smoke;
 
 public sealed class ProgramTests : IAsyncDisposable
 {

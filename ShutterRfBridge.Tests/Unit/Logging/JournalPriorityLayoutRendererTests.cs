@@ -1,7 +1,7 @@
 using NLog;
 using ShutterRfBridge.Logging;
 
-namespace ShutterRfBridge.Tests.Logging;
+namespace ShutterRfBridge.Tests.Unit.Logging;
 
 public sealed class JournalPriorityLayoutRendererTests
 {

@@ -1,7 +1,7 @@
 using ShutterRfBridge.Remote;
 using ShutterRfBridge.Tests.TestSupport;
 
-namespace ShutterRfBridge.Tests.Remote;
+namespace ShutterRfBridge.Tests.Unit.Remote;
 
 public sealed class RemotePacketEncoderTests
 {

@@ -7,7 +7,7 @@ using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
-namespace ShutterRfBridge.Tests.Api;
+namespace ShutterRfBridge.Tests.Smoke.Api;
 
 public sealed class WeatherControllerTests : IAsyncDisposable
 {

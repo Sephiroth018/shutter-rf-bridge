@@ -10,7 +10,7 @@ using ShutterRfBridge.Remote;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Transmission;
 
-namespace ShutterRfBridge.Tests.Transmission;
+namespace ShutterRfBridge.Tests.Unit.Transmission;
 
 public sealed class TransmitWorkerTests : IAsyncDisposable
 {

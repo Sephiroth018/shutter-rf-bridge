@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging.Testing;
 using ShutterRfBridge.Api;
 using ShutterRfBridge.Tests.Common;
 
-namespace ShutterRfBridge.Tests.Api;
+namespace ShutterRfBridge.Tests.Unit.Api;
 
 public sealed class RejectedRequestLoggingMiddlewareTests
 {

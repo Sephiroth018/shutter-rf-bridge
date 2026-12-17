@@ -7,7 +7,7 @@ using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
-namespace ShutterRfBridge.Tests.Weather;
+namespace ShutterRfBridge.Tests.Unit.Weather;
 
 public sealed class RainReporterTests : IDisposable
 {
