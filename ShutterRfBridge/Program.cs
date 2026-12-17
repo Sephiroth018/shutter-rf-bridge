@@ -1,5 +1,4 @@
 using NLog;
-using NLog.Extensions.Logging;
 using NLog.Web;
 using ShutterRfBridge;
 using ShutterRfBridge.Api;
@@ -16,10 +15,9 @@ builder.Configuration.AddSettingsFile(Environment.GetEnvironmentVariable(Setting
 
 builder.Logging.ClearProviders();
 // Its own LogFactory, since all instances of the service in a process, as in the tests, would share the LogManager's.
-// The renderer is registered before the NLog section is loaded, whose journal target's layout uses it.
-builder.UseNLog(new NLogAspNetCoreOptions { ShutdownOnDispose = true }, services => new LogFactory().Setup()
+// UseNLog then loads the configuration's NLog section into it, whose journal target's layout uses the renderer.
+builder.UseNLog(new NLogAspNetCoreOptions { ShutdownOnDispose = true }, _ => new LogFactory().Setup()
     .SetupExtensions(extensions => extensions.RegisterLayoutRenderer<JournalPriorityLayoutRenderer>())
-    .LoadConfigurationFromSection(services.GetRequiredService<IConfiguration>())
     .LogFactory);
 
 // Tells systemd once the host has started and handles its stop signal; does nothing outside systemd.
