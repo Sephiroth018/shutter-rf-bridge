@@ -8,18 +8,19 @@ using NSubstitute;
 using ShutterRfBridge.Transmission;
 using ShutterRfBridge.Weather;
 
-namespace ShutterRfBridge.Tests.TestSupport;
+namespace ShutterRfBridge.Tests.Common;
 
 /// <summary>
 ///     The service in-process, in the Development environment with its dry-run transmitter, made-up remote ID and
 ///     localhost allow-list. The <see cref="TransmitWorker" /> is left out, so the received commands stay in the
 ///     <see cref="TransmitQueue" /> for the test to take. The nowcast's requests go to <see cref="NowcastHandler" />,
-///     never to GeoSphere.
+///     or to the handler given to <see cref="ReplaceGeoSphereHandlers" />, never to GeoSphere.
 /// </summary>
 internal sealed class BridgeApplication : WebApplicationFactory<Program>
 {
     private readonly List<ServiceDescriptor> _replacedServices = [];
     private readonly Dictionary<string, string?> _settings = [];
+    private HttpMessageHandler? _geoSphereHandler;
 
     public TransmitQueue Queue => Services.GetRequiredService<TransmitQueue>();
 
@@ -36,6 +37,15 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
     public void ReplaceService<TService>(TService instance) where TService : class
     {
         _replacedServices.Add(ServiceDescriptor.Singleton(instance));
+    }
+
+    /// <summary>
+    ///     Sends the requests of every GeoSphere client to <paramref name="handler" />, also those that would go to
+    ///     <see cref="NowcastHandler" />; call before the first request.
+    /// </summary>
+    public void ReplaceGeoSphereHandlers(HttpMessageHandler handler)
+    {
+        _geoSphereHandler = handler;
     }
 
     /// <summary>Sends a <c>POST</c> without a body from <paramref name="client" /> and returns the status code.</summary>
@@ -65,8 +75,18 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             services.Remove(services.Single(service => service.ImplementationType == typeof(TransmitWorker)));
-            services.AddHttpClient(NowcastClient.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
+            if (_geoSphereHandler is { } handler)
+            {
+                // GeoSphere's are the service's only HTTP clients.
+                services.ConfigureHttpClientDefaults(client =>
+                    client.ConfigurePrimaryHttpMessageHandler(() => handler));
+            }
+            else
+            {
+                services.AddHttpClient(NowcastClient.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
+            }
+
             foreach (var service in _replacedServices)
             {
                 services.Add(service);

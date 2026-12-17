@@ -26,6 +26,38 @@ Confirmed in the running API (`/station/current/tawes-v1-10min`) on 2026-12-08:
   quickly, unlike the nowcast's.
 - **A station that dropped out** shows up with a timestamp a day old, or not at all.
 
+## Testing
+
+Three kinds of tests, kept apart:
+
+- **Unit** (`ShutterRfBridge.Tests/Unit/`): one class or a few together, without starting the
+  service.
+- **Smoke** (`ShutterRfBridge.Tests/Smoke/`): the whole service in-process, with GeoSphere and the
+  radio replaced. They cover routing, validation and wiring.
+- **End-to-end** (`ShutterRfBridge.EndToEndTests/`): the whole service over real HTTP to a local
+  server that plays GeoSphere. They cover one good path, one error path and what other tests can't
+  reach.
+
+`ShutterRfBridge.Tests.Common` holds only the test support that both test projects use.
+
+Exceptions to the shared testing rules:
+
+- **The end-to-end tests use HTTP on the loopback address and a hand-written server**, because a
+  substituted handler can't break off a connection.
+- **The end-to-end project measures no coverage:** its tests run lines without checking them
+  closely. Unit and smoke tests count, since only the smoke tests cover `Program` and the
+  controllers' routes.
+- **`ShutterRfBridge` grants `InternalsVisibleTo` beyond its own test project**: to the end-to-end
+  project, whose tests replace internal services, and to `ShutterRfBridge.Tests.Common`, whose
+  `BridgeApplication` uses internal types. The latter grants it to both test projects in turn.
+- **`Unit/` and `Smoke/` come above the folders that mirror the production project.**
+
+The end-to-end tests' server:
+
+- **Its answers are recordings, never edited**, and made for public places only. The tests don't
+  notice GeoSphere changing its API.
+- **WireMock.Net can't play the server:** it can't break off a body (tried with 2.36.0).
+
 ## Verification
 
 The Definition of done's steps, which CI runs. Changes that reach the radio or the CCU are also

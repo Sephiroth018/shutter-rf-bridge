@@ -2,7 +2,7 @@ using System.Net;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
-namespace ShutterRfBridge.Tests.TestSupport;
+namespace ShutterRfBridge.Tests.Common;
 
 /// <summary>
 ///     An <see cref="HttpMessageHandler" /> for <c>Substitute.For</c>: its protected <c>SendAsync</c> forwards to the

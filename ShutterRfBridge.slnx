@@ -1,4 +1,6 @@
 <Solution>
+  <Project Path="ShutterRfBridge.EndToEndTests/ShutterRfBridge.EndToEndTests.csproj" />
+  <Project Path="ShutterRfBridge.Tests.Common/ShutterRfBridge.Tests.Common.csproj" />
   <Project Path="ShutterRfBridge.Tests/ShutterRfBridge.Tests.csproj" />
   <Project Path="ShutterRfBridge/ShutterRfBridge.csproj" />
 </Solution>

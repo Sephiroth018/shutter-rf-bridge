@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ShutterRfBridge.Tests" />
+    <InternalsVisibleTo Include="ShutterRfBridge.Tests.Common" />
+    <InternalsVisibleTo Include="ShutterRfBridge.EndToEndTests" />
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 
