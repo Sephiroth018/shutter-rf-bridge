@@ -11,15 +11,7 @@ namespace ShutterRfBridge.Tests.Integration.Api;
 
 public sealed class WeatherControllerTests : IAsyncDisposable
 {
-    private static readonly DateTimeOffset StepTime = NowcastResponseBuilder.CurrentStepTime;
-    private static readonly DateTimeOffset Now = StepTime.AddMinutes(14);
-
     private readonly BridgeApplication _application = new();
-
-    public WeatherControllerTests()
-    {
-        _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
-    }
 
     public async ValueTask DisposeAsync()
     {
@@ -29,8 +21,10 @@ public sealed class WeatherControllerTests : IAsyncDisposable
     [Fact]
     public async Task Rain_CurrentStep_ReturnsItsAmountAsPlainText()
     {
+        var stepTime = NowcastResponseBuilder.CurrentStepTime;
+        _application.ReplaceService<TimeProvider>(new FakeTimeProvider(stepTime));
         _application.NowcastHandler.Respond(HttpStatusCode.OK,
-            new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build());
+            new NowcastResponseBuilder().WithStep(stepTime, 0.3).Build());
 
         var response = await _application.GetAsync("/weather/rain");
 

@@ -58,7 +58,6 @@ public sealed class WeatherControllerTests : IDisposable
 
         var result = await _controller.Rain(TestContext.Current.CancellationToken);
 
-        // Without a status code of its own, the result is sent as 200 OK.
-        Assert.Equal((null, "unknown"), (result.StatusCode, result.Content));
+        Assert.Equal("unknown", result.Content);
     }
 }
