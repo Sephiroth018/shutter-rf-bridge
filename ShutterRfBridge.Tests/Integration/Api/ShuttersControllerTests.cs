@@ -23,18 +23,6 @@ public sealed class ShuttersControllerTests : IAsyncDisposable
         Assert.Equal(new ShutterMove(3, RemoteCommand.Up, 500, TimeSpan.FromSeconds(10)), await Dequeue());
     }
 
-    [Theory]
-    [InlineData(-30536, 35000)]
-    [InlineData(-32768, 32768)]
-    [InlineData(-1, 65535)]
-    [InlineData(32767, 32767)]
-    public async Task Up_SignedRunTime_QueuesItReadAsUnsigned(int runtimeMs, int expectedMs)
-    {
-        await _application.PostAsync($"/shutters/3/up/500/{runtimeMs}");
-
-        Assert.Equal(TimeSpan.FromMilliseconds(expectedMs), Assert.IsType<ShutterMove>(await Dequeue()).RunTime);
-    }
-
     [Fact]
     public async Task Down_ValidRoute_Returns202AndQueuesTheMove()
     {

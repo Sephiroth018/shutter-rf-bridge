@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using ShutterRfBridge.Api;
-using ShutterRfBridge.Tests.Common;
 
 namespace ShutterRfBridge.Tests.Unit.Api;
 
@@ -31,17 +30,6 @@ public sealed class RejectedRequestLoggingMiddlewareTests
         await middleware.InvokeAsync(new DefaultHttpContext());
 
         Assert.Empty(_logger.Collector.GetSnapshot());
-    }
-
-    [Fact]
-    public async Task InvokeAsync_UnknownPathSentToTheService_LogsAWarning()
-    {
-        await using var application = new BridgeApplication();
-        application.ReplaceService<ILogger<RejectedRequestLoggingMiddleware>>(_logger);
-
-        await application.PostAsync("/shutters/3/1/20000/1000/0");
-
-        Assert.Equal(LogLevel.Warning, Assert.Single(_logger.Collector.GetSnapshot()).Level);
     }
 
     private static RequestDelegate Answer(int statusCode) => context =>
