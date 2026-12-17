@@ -28,8 +28,8 @@ Three kinds of tests, kept apart:
 
 - **Unit** (`ShutterRfBridge.Tests/Unit/`): one class or a few together, without starting the
   service.
-- **Smoke** (`ShutterRfBridge.Tests/Smoke/`): the whole service in-process, with GeoSphere and the
-  radio replaced. They cover routing, validation and wiring.
+- **Integration** (`ShutterRfBridge.Tests/Integration/`): the whole service in-process, with
+  GeoSphere and the radio replaced. They cover routing, validation and wiring.
 - **End-to-end** (`ShutterRfBridge.EndToEndTests/`): the whole service over real HTTP to a local
   server that plays GeoSphere. They cover one good path, one error path and what other tests can't
   reach.
@@ -41,12 +41,14 @@ Exceptions to the shared testing rules:
 - **The end-to-end tests use HTTP on the loopback address and a hand-written server**, because a
   substituted handler can't break off a connection.
 - **The end-to-end project measures no coverage:** its tests run lines without checking them
-  closely. Unit and smoke tests count, since only the smoke tests cover `Program` and the
-  controllers' routes.
+  closely. Unit and integration tests count, since only the integration tests cover `Program` and
+  the controllers' routes.
 - **`ShutterRfBridge` grants `InternalsVisibleTo` beyond its own test project**: to the end-to-end
   project, whose tests replace internal services, and to `ShutterRfBridge.Tests.Common`, whose
   `BridgeApplication` uses internal types. The latter grants it to both test projects in turn.
-- **`Unit/` and `Smoke/` come above the folders that mirror the production project.**
+- **`Unit/` and `Integration/` come above the folders that mirror the production project.** The
+  integration tests stay in `ShutterRfBridge.Tests` because they test one project; the shared rule's
+  `<Solution>.IntegrationTests` is for tests spanning several.
 
 The end-to-end tests' server:
 
