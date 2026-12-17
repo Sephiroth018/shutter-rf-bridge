@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using ShutterRfBridge.Weather;
 
-namespace ShutterRfBridge.Tests.Weather;
+namespace ShutterRfBridge.Tests.Unit.Weather;
 
 public sealed class LocationStartupCheckTests
 {

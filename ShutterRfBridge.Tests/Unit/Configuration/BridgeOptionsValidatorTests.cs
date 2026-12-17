@@ -1,7 +1,7 @@
 using ShutterRfBridge.Configuration;
 using ShutterRfBridge.Tests.TestSupport;
 
-namespace ShutterRfBridge.Tests.Configuration;
+namespace ShutterRfBridge.Tests.Unit.Configuration;
 
 public sealed class BridgeOptionsValidatorTests
 {

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 using ShutterRfBridge.Configuration;
 using ShutterRfBridge.Weather;
 
-namespace ShutterRfBridge.Tests.Configuration;
+namespace ShutterRfBridge.Tests.Unit.Configuration;
 
 public sealed class SettingsFileConfigurationTests : IDisposable
 {

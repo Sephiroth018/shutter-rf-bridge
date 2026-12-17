@@ -4,7 +4,7 @@ using ShutterRfBridge.Radio;
 using ShutterRfBridge.Remote;
 using ShutterRfBridge.Tests.TestSupport;
 
-namespace ShutterRfBridge.Tests.Radio;
+namespace ShutterRfBridge.Tests.Unit.Radio;
 
 public sealed class DryRunTransmitterTests
 {

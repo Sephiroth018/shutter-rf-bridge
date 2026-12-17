@@ -2,7 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Http;
 using ShutterRfBridge.Tests.Common;
 
-namespace ShutterRfBridge.Tests.Api;
+namespace ShutterRfBridge.Tests.Unit.Api;
 
 public sealed class ClientAllowListMiddlewareTests : IAsyncDisposable
 {

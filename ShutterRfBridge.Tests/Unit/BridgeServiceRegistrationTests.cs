@@ -7,7 +7,7 @@ using NSubstitute;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
-namespace ShutterRfBridge.Tests;
+namespace ShutterRfBridge.Tests.Unit;
 
 /// <summary>
 ///     Runs the startup validation without starting the service, since the test host can hide a failed startup's
