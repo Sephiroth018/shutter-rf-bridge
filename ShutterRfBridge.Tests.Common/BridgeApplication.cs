@@ -49,16 +49,16 @@ internal sealed class BridgeApplication : WebApplicationFactory<Program>
     }
 
     /// <summary>Sends a <c>POST</c> without a body from <paramref name="client" /> and returns the status code.</summary>
-    public async Task<int> PostAsync(string path, IPAddress? client) =>
+    public async Task<int> PostAsync(string path, IPAddress client) =>
         (await SendAsync(HttpMethods.Post, path, client)).StatusCode;
 
-    /// <inheritdoc cref="PostAsync(string, IPAddress?)" />
+    /// <inheritdoc cref="PostAsync(string, IPAddress)" />
     public Task<int> PostAsync(string path) => PostAsync(path, IPAddress.Loopback);
 
     /// <summary>Sends a <c>GET</c> from localhost and returns the response.</summary>
     public Task<HttpResponse> GetAsync(string path) => SendAsync(HttpMethods.Get, path, IPAddress.Loopback);
 
-    private async Task<HttpResponse> SendAsync(string method, string path, IPAddress? client)
+    private async Task<HttpResponse> SendAsync(string method, string path, IPAddress client)
     {
         var context = await Server.SendAsync(request =>
         {

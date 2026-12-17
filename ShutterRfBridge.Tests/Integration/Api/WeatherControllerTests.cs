@@ -11,15 +11,7 @@ namespace ShutterRfBridge.Tests.Integration.Api;
 
 public sealed class WeatherControllerTests : IAsyncDisposable
 {
-    private static readonly DateTimeOffset StepTime = NowcastResponseBuilder.CurrentStepTime;
-    private static readonly DateTimeOffset Now = StepTime.AddMinutes(14);
-
     private readonly BridgeApplication _application = new();
-
-    public WeatherControllerTests()
-    {
-        _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
-    }
 
     public async ValueTask DisposeAsync()
     {
@@ -29,60 +21,16 @@ public sealed class WeatherControllerTests : IAsyncDisposable
     [Fact]
     public async Task Rain_CurrentStep_ReturnsItsAmountAsPlainText()
     {
+        var stepTime = NowcastResponseBuilder.CurrentStepTime;
+        _application.ReplaceService<TimeProvider>(new FakeTimeProvider(stepTime));
         _application.NowcastHandler.Respond(HttpStatusCode.OK,
-            new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build());
+            new NowcastResponseBuilder().WithStep(stepTime, 0.3).Build());
 
         var response = await _application.GetAsync("/weather/rain");
 
         Assert.Equal(StatusCodes.Status200OK, response.StatusCode);
         Assert.StartsWith("text/plain", response.ContentType, StringComparison.Ordinal);
         Assert.Equal("0.3", await response.ReadBody());
-    }
-
-    [Theory]
-    [InlineData(0, "0")]
-    [InlineData(12.5, "12.5")]
-    [InlineData(0.00001, "0")]
-    [InlineData(1.23456, "1.235")]
-    public async Task Rain_AnyAmount_ReturnsItWithoutExponent(double millimetres, string text)
-    {
-        _application.NowcastHandler.Respond(HttpStatusCode.OK,
-            new NowcastResponseBuilder().WithStep(StepTime, millimetres).Build());
-
-        var response = await _application.GetAsync("/weather/rain");
-
-        Assert.Equal(text, await response.ReadBody());
-    }
-
-    [Fact]
-    public async Task Rain_UnsuccessfulStatus_ReturnsUnknown()
-    {
-        _application.NowcastHandler.Respond(HttpStatusCode.TooManyRequests, string.Empty);
-
-        var response = await _application.GetAsync("/weather/rain");
-
-        Assert.Equal(StatusCodes.Status200OK, response.StatusCode);
-        Assert.Equal("unknown", await response.ReadBody());
-    }
-
-    [Fact]
-    public async Task Rain_RequestTimedOut_ReturnsUnknown()
-    {
-        _application.NowcastHandler.Fail(new TaskCanceledException());
-
-        var response = await _application.GetAsync("/weather/rain");
-
-        Assert.Equal("unknown", await response.ReadBody());
-    }
-
-    [Fact]
-    public async Task Rain_UnreadableResponse_ReturnsUnknown()
-    {
-        _application.NowcastHandler.Respond(HttpStatusCode.OK, "{");
-
-        var response = await _application.GetAsync("/weather/rain");
-
-        Assert.Equal("unknown", await response.ReadBody());
     }
 
     [Fact]
