@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
+using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
@@ -35,7 +36,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
 
         Assert.Equal(StatusCodes.Status200OK, response.StatusCode);
         Assert.StartsWith("text/plain", response.ContentType, StringComparison.Ordinal);
-        Assert.Equal("0.3", await ReadBody(response));
+        Assert.Equal("0.3", await response.ReadBody());
     }
 
     [Theory]
@@ -50,7 +51,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
 
         var response = await _application.GetAsync("/weather/rain");
 
-        Assert.Equal(text, await ReadBody(response));
+        Assert.Equal(text, await response.ReadBody());
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
         var response = await _application.GetAsync("/weather/rain");
 
         Assert.Equal(StatusCodes.Status200OK, response.StatusCode);
-        Assert.Equal("unknown", await ReadBody(response));
+        Assert.Equal("unknown", await response.ReadBody());
     }
 
     [Fact]
@@ -71,7 +72,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
 
         var response = await _application.GetAsync("/weather/rain");
 
-        Assert.Equal("unknown", await ReadBody(response));
+        Assert.Equal("unknown", await response.ReadBody());
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
 
         var response = await _application.GetAsync("/weather/rain");
 
-        Assert.Equal("unknown", await ReadBody(response));
+        Assert.Equal("unknown", await response.ReadBody());
     }
 
     [Fact]
@@ -97,7 +98,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
 
         var response = await _application.GetAsync("/weather/rain");
 
-        Assert.Equal("0.01", await ReadBody(response));
+        Assert.Equal("0.01", await response.ReadBody());
     }
 
     [Fact]
@@ -120,7 +121,7 @@ public sealed class WeatherControllerTests : IAsyncDisposable
         var response = await _application.GetAsync("/weather/rain");
 
         Assert.Equal((StatusCodes.Status500InternalServerError, string.Empty),
-            (response.StatusCode, await ReadBody(response)));
+            (response.StatusCode, await response.ReadBody()));
     }
 
     [Fact]
@@ -135,11 +136,5 @@ public sealed class WeatherControllerTests : IAsyncDisposable
 
         Assert.Equal([(LogLevel.Error, Message), (LogLevel.Warning, Message)],
             logger.Collector.GetLevelsAndMessages());
-    }
-
-    private static async Task<string> ReadBody(HttpResponse response)
-    {
-        using var reader = new StreamReader(response.Body);
-        return await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
     }
 }
