@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using ShutterRfBridge.EndToEndTests.TestSupport;
@@ -65,6 +66,7 @@ public sealed class WeatherTests : IAsyncLifetime
 
         var response = await _application.GetAsync("/weather/rain");
 
+        Assert.Equal(StatusCodes.Status200OK, response.StatusCode);
         Assert.Equal("unknown", await response.ReadBody());
         Assert.EndsWith(": Requested point 0.0,0.0 is outside of dataset bounds!", _logger.LatestRecord.Message,
             StringComparison.Ordinal);

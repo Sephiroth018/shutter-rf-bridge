@@ -17,10 +17,10 @@ public sealed class ShuttersControllerTests : IAsyncDisposable
     [Fact]
     public async Task Up_ValidRoute_Returns202AndQueuesTheMove()
     {
-        var status = await _application.PostAsync("/shutters/3/up/500/10000");
+        var status = await _application.PostAsync("/shutters/3/up/500/-30536");
 
         Assert.Equal(StatusCodes.Status202Accepted, status);
-        Assert.Equal(new ShutterMove(3, RemoteCommand.Up, 500, TimeSpan.FromSeconds(10)), await Dequeue());
+        Assert.Equal(new ShutterMove(3, RemoteCommand.Up, 500, TimeSpan.FromSeconds(35)), await Dequeue());
     }
 
     [Fact]
