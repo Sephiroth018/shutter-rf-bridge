@@ -62,9 +62,9 @@ The end-to-end tests' server:
 
 ## Verification
 
-The Definition of done's steps, which CI runs. The tests run with `--configuration Release`: in Debug,
-coverage is below the threshold. Changes that reach the radio or the CCU are also tested by the user
-on the hardware, as the checklist in the PR's description.
+The Definition of done's steps, which CI runs. The tests run with `--configuration Release`: in
+Debug, coverage is below the threshold. Changes that reach the radio or the CCU are also tested by
+the user on the hardware, as the checklist in the PR's description.
 
 ## Versioning
 
