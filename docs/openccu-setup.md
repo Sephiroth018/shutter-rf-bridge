@@ -65,7 +65,7 @@ program's script use the same ones:
 | Name | Type | Values |
 |---|---|---|
 | `Rain_Raw` | Zeichenkette | The service's answer, e.g. `0.3` or `unknown` |
-| `Rain_mm` | Zahl, unit `mm` | The rain in the heaviest 15 minutes of the next 45 |
+| `Rain_mm` | Zahl, unit `mm` | The heaviest rain forecast or measured (see [Rain](../README.md#rain)) |
 | `Rain` | Werteliste | `dry;rain;unknown` |
 
 ### Timer
@@ -93,7 +93,8 @@ dom.GetObject("CUxD.CUX2800001:1.TIMER_SET").State(":0:0/:15:0/:30:0/:45:0");
 Create a program with the condition **Systemzustand `Rain_Raw`, bei Änderung auslösen**, with the
 text field left empty. It only triggers the program, since the WebUI's text comparison doesn't
 pick the branch reliably. So **Dann** and **Sonst** both get the same script, which sets the amount,
-and the state by a threshold, here 0.1 mm:
+and the state by a threshold, here 0.01 mm, which a station's active rain detector reaches (see
+[Rain](../README.md#rain)):
 
 ```
 var raw = dom.GetObject("Rain_Raw").Value();
@@ -102,7 +103,7 @@ if (raw == "unknown") {
 } else {
   var mm = raw.ToFloat();
   dom.GetObject("Rain_mm").State(mm);
-  if (mm >= 0.1) { dom.GetObject("Rain").State(1); } else { dom.GetObject("Rain").State(0); }
+  if (mm >= 0.01) { dom.GetObject("Rain").State(1); } else { dom.GetObject("Rain").State(0); }
 }
 ```
 
