@@ -16,9 +16,9 @@ internal sealed class EndToEndTestApplication : BridgeApplication
     public EndToEndTestApplication(GeoSphereServer server)
     {
         _redirectHandler = new GeoSphereRedirectHandler(server);
-        // The console target as a file, which the test can read while the service runs.
         SetSetting("NLog:targets:console:type", "File");
         SetSetting("NLog:targets:console:fileName", _logFile);
+        // Lets the test read the file while the service runs.
         SetSetting("NLog:targets:console:keepFileOpen", "false");
     }
 
