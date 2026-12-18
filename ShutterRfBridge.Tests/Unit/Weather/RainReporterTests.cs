@@ -17,11 +17,10 @@ public sealed class RainReporterTests : IDisposable
     private static readonly StationSettings NoStations =
         new([], StationSettings.DefaultDetectedRainMillimetres, []);
 
-    private static readonly StationSettings OneStation =
-        new([StationId], StationSettings.DefaultDetectedRainMillimetres, []);
+    private static readonly StationSettings OneStation = NoStations with { StationIds = [StationId] };
 
     private static readonly StationSettings TwoStations =
-        new([StationId, OtherStationId], StationSettings.DefaultDetectedRainMillimetres, []);
+        NoStations with { StationIds = [StationId, OtherStationId] };
 
     private readonly GeoSphereSubstitute _geoSphere;
     private readonly SubstitutableHttpMessageHandler _handler;
@@ -50,7 +49,7 @@ public sealed class RainReporterTests : IDisposable
     public async Task ReportAsync_TimeWithinTheStep_ReturnsThatStepsMillimetres(double minutesIntoStep)
     {
         _timeProvider.SetUtcNow(StepTime.AddMinutes(minutesIntoStep));
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build());
+        RespondWithNowcast(0.3);
 
         var millimetres = await ReportAsync();
 
@@ -245,7 +244,7 @@ public sealed class RainReporterTests : IDisposable
     [Fact]
     public async Task ReportAsync_AgainInTheSameStep_AnswersFromTheCache()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build());
+        RespondWithNowcast(0.3);
         await ReportAsync();
         _handler.Fail(new HttpRequestException("Connection refused"));
 
@@ -319,9 +318,10 @@ public sealed class RainReporterTests : IDisposable
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
         _handler.Fail(new TaskCanceledException());
+        _stationHandler.Fail(new TaskCanceledException());
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            CreateReporter(NoStations).ReportAsync(Coordinates, cancellation.Token));
+            CreateReporter(TwoStations).ReportAsync(Coordinates, cancellation.Token));
 
         Assert.Equal(0, _logger.Collector.Count);
     }
@@ -329,7 +329,7 @@ public sealed class RainReporterTests : IDisposable
     [Fact]
     public async Task ReportAsync_NoStations_RequestsNoMeasurements()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build());
+        RespondWithNowcast(0.3);
 
         await ReportAsync();
 
@@ -344,8 +344,7 @@ public sealed class RainReporterTests : IDisposable
         double stationMillimetres,
         double expected)
     {
-        _handler.Respond(HttpStatusCode.OK,
-            new NowcastResponseBuilder().WithStep(StepTime, nowcastMillimetres).Build());
+        RespondWithNowcast(nowcastMillimetres);
         RespondWithMeasurements(StepTime.AddMinutes(-10), (StationId, 0.1, 10),
             (OtherStationId, stationMillimetres, 10));
 
@@ -365,7 +364,7 @@ public sealed class RainReporterTests : IDisposable
         double detectorMinutes,
         double expected)
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0).Build());
+        RespondWithNowcast(0);
         RespondWithMeasurements(StepTime.AddMinutes(-10), (StationId, gaugeMillimetres, detectorMinutes));
 
         var millimetres = await ReportAsync(OneStation);
@@ -376,7 +375,7 @@ public sealed class RainReporterTests : IDisposable
     [Fact]
     public async Task ReportAsync_ConfiguredDetectedRain_RaisesTheGaugeToIt()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0).Build());
+        RespondWithNowcast(0);
         RespondWithMeasurements(StepTime.AddMinutes(-10), (StationId, 0.0, 3));
 
         var millimetres = await ReportAsync(OneStation with { DetectedRainMillimetres = 0.05 });
@@ -387,7 +386,7 @@ public sealed class RainReporterTests : IDisposable
     [Fact]
     public async Task ReportAsync_MeasurementThirtyMinutesOld_CountsIt()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0).Build());
+        RespondWithNowcast(0);
         RespondWithMeasurements(StepTime.AddMinutes(-30), (StationId, 0.3, 10));
 
         var millimetres = await ReportAsync(OneStation);
@@ -398,7 +397,7 @@ public sealed class RainReporterTests : IDisposable
     [Fact]
     public async Task ReportAsync_MeasurementOlderThanThirtyMinutes_LeavesItOutAndLogsItsAge()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0).Build());
+        RespondWithNowcast(0);
         RespondWithMeasurements(StepTime.AddMinutes(-31), (StationId, 0.3, 10));
 
         var millimetres = await ReportAsync(OneStation);
@@ -410,7 +409,7 @@ public sealed class RainReporterTests : IDisposable
     [Fact]
     public async Task ReportAsync_StationMissingFromTheResponse_LeavesItOutAndLogsIt()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0).Build());
+        RespondWithNowcast(0);
         RespondWithMeasurements(StepTime.AddMinutes(-10), (StationId, 0.3, 10));
 
         var millimetres = await ReportAsync(TwoStations);
@@ -422,7 +421,7 @@ public sealed class RainReporterTests : IDisposable
     [Fact]
     public async Task ReportAsync_StationsFailed_ReturnsTheNowcastAndLogsTheReason()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build());
+        RespondWithNowcast(0.3);
         _stationHandler.Fail(new HttpRequestException("Connection refused"));
 
         var millimetres = await ReportAsync(TwoStations);
@@ -434,7 +433,7 @@ public sealed class RainReporterTests : IDisposable
     [Fact]
     public async Task ReportAsync_NoStationAnswerWithinTheWaitLimit_ReturnsTheNowcastAndLogsTheTimeout()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build());
+        RespondWithNowcast(0.3);
         _stationHandler.Hold();
         var report = ReportAsync(TwoStations);
 
@@ -473,20 +472,6 @@ public sealed class RainReporterTests : IDisposable
             _logger.Collector.GetSnapshot().Select(record => record.Message).Order(StringComparer.Ordinal));
     }
 
-    [Fact]
-    public async Task ReportAsync_CancelledByTheCallerWithStations_ThrowsWithoutLogging()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        _handler.Fail(new TaskCanceledException());
-        _stationHandler.Fail(new TaskCanceledException());
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            CreateReporter(TwoStations).ReportAsync(Coordinates, cancellation.Token));
-
-        Assert.Equal(0, _logger.Collector.Count);
-    }
-
     // Caches a run whose heaviest rain in the window of the next step is 0.4 mm, 30 minutes old in that step.
     private async Task CacheRunAndMoveToTheNextStep()
     {
@@ -501,6 +486,13 @@ public sealed class RainReporterTests : IDisposable
 
     private RainReporter CreateReporter(StationSettings stationSettings) =>
         new(_geoSphere.NowcastCache, _geoSphere.StationClient, stationSettings, _timeProvider, _log);
+
+    // Answers the nowcast request with a run of the current step alone.
+    private void RespondWithNowcast(double millimetres)
+    {
+        _handler.Respond(HttpStatusCode.OK,
+            new NowcastResponseBuilder().WithStep(StepTime, millimetres).Build());
+    }
 
     // Answers the station request with one measurement per station at the same time.
     private void RespondWithMeasurements(
