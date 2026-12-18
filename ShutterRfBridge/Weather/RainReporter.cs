@@ -55,11 +55,8 @@ public class RainReporter
         var now = _timeProvider.GetUtcNow();
         var stationRain = MeasureStationRainAsync(now, cancellationToken);
         var nowcastRain = ForecastNowcastRainAsync(coordinates, now, cancellationToken);
-        // Both awaited, so that a failure of either is observed.
-        await Task.WhenAll(stationRain, nowcastRain);
-
-        // Max leaves out the sources without a value, and is null when none has one.
-        if ((await stationRain).Append(await nowcastRain).Max() is not { } heaviest)
+        // Max leaves out a source without a value, and is null when neither has one.
+        if ((await Task.WhenAll(stationRain, nowcastRain)).Max() is not { } heaviest)
         {
             return null;
         }
@@ -68,14 +65,12 @@ public class RainReporter
         return heaviest;
     }
 
-    private async Task<IReadOnlyList<double?>> MeasureStationRainAsync(
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
+    private async Task<double?> MeasureStationRainAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         // GeoSphere rejects a request without stations.
         if (_stationSettings.StationIds.Count == 0)
         {
-            return [];
+            return null;
         }
 
         using var timeout = new CancellationTokenSource(StationWaitLimit, _timeProvider);
@@ -89,10 +84,10 @@ public class RainReporter
                                           && GeoSphereRequest.DescribeFailure(exception) is { } reason)
         {
             _log.RecordNoStationRain(reason);
-            return [];
+            return null;
         }
 
-        return [.. _stationSettings.StationIds.Select(stationId => MeasuredRain(stationId, measurements, now))];
+        return _stationSettings.StationIds.Select(stationId => MeasuredRain(stationId, measurements, now)).Max();
     }
 
     private double? MeasuredRain(string stationId, IReadOnlyList<RainMeasurement> measurements, DateTimeOffset now)
