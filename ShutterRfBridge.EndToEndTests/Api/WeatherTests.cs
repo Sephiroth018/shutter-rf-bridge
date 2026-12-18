@@ -1,10 +1,8 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using ShutterRfBridge.EndToEndTests.TestSupport;
 using ShutterRfBridge.Tests.Common;
-using ShutterRfBridge.Weather;
 
 namespace ShutterRfBridge.EndToEndTests.Api;
 
@@ -22,17 +20,13 @@ public sealed class WeatherTests : IAsyncLifetime
     // In the 17:45 step: it and the next two have 0.06, 0.06 and 0.05 mm, the steps before them 0.07 mm.
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 17, 50, 0, TimeSpan.Zero);
 
-    private readonly BridgeApplication _application = new();
-    private readonly FakeLogger<RainReportLog> _logger = new();
-    private readonly GeoSphereRedirectHandler _redirectHandler;
+    private readonly EndToEndTestApplication _application;
     private readonly GeoSphereServer _server = new();
 
     public WeatherTests()
     {
-        _redirectHandler = new GeoSphereRedirectHandler(_server);
-        _application.ReplaceGeoSphereHandlers(_redirectHandler);
+        _application = new EndToEndTestApplication(_server);
         _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
-        _application.ReplaceService(new RainReportLog(_logger));
     }
 
     public async ValueTask InitializeAsync()
@@ -43,7 +37,6 @@ public sealed class WeatherTests : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         await _application.DisposeAsync();
-        _redirectHandler.Dispose();
         await _server.DisposeAsync();
     }
 
@@ -68,7 +61,7 @@ public sealed class WeatherTests : IAsyncLifetime
 
         Assert.Equal(StatusCodes.Status200OK, response.StatusCode);
         Assert.Equal("unknown", await response.ReadBody());
-        Assert.EndsWith(": Requested point 0.0,0.0 is outside of dataset bounds!", _logger.LatestRecord.Message,
+        Assert.EndsWith(": Requested point 0.0,0.0 is outside of dataset bounds!", ReadRainWarning(),
             StringComparison.Ordinal);
     }
 
@@ -81,10 +74,15 @@ public sealed class WeatherTests : IAsyncLifetime
         var response = await _application.GetAsync("/weather/rain");
 
         Assert.Equal("unknown", await response.ReadBody());
-        Assert.StartsWith("No rain data: request failed: ", _logger.LatestRecord.Message, StringComparison.Ordinal);
+        var warning = ReadRainWarning();
+        Assert.Contains(" No rain data: request failed: ", warning, StringComparison.Ordinal);
         // Rules out the server's 404 for a wrong path, which is a failed request too.
-        Assert.DoesNotContain("status code", _logger.LatestRecord.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("status code", warning, StringComparison.Ordinal);
     }
+
+    private string ReadRainWarning() =>
+        Assert.Single(_application.ReadLog(),
+            line => line.Contains(" WARN RainReportLog ", StringComparison.Ordinal));
 
     private static byte[] ReadRecording(string fileName) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Recordings", fileName));

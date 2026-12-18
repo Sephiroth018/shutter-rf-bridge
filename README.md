@@ -308,8 +308,8 @@ Build and test:
 
 ```powershell
 dotnet tool restore
-dotnet build ShutterRfBridge.slnx
-dotnet test --solution ShutterRfBridge.slnx
+dotnet build ShutterRfBridge.slnx --configuration Release
+dotnet test --solution ShutterRfBridge.slnx --configuration Release
 ```
 
 Run without hardware:

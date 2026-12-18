@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using ShutterRfBridge.Api;
-using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 

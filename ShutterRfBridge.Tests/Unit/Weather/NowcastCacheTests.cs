@@ -2,7 +2,6 @@ using System.Net;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
-using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
