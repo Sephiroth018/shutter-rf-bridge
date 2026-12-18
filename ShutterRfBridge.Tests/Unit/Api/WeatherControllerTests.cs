@@ -19,9 +19,10 @@ public sealed class WeatherControllerTests : IDisposable
         var timeProvider = new FakeTimeProvider(StepTime);
         var log = new RainReportLog(NullLogger<RainReportLog>.Instance);
         _geoSphere = new GeoSphereSubstitute(timeProvider, log);
+        var stationReporter = new StationRainReporter(_geoSphere.StationClient,
+            new StationSettings([], StationSettings.DefaultDetectedRainMillimetres, []), timeProvider, log);
         _controller = new WeatherController(new ValidLocation(new Coordinates(47.5, 13.25)),
-            new RainReporter(_geoSphere.NowcastCache, _geoSphere.StationClient,
-                new StationSettings([], StationSettings.DefaultDetectedRainMillimetres, []), timeProvider, log), log);
+            new RainReporter(_geoSphere.NowcastCache, stationReporter, timeProvider, log), log);
     }
 
     public void Dispose()

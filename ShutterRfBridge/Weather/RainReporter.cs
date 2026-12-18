@@ -3,7 +3,7 @@ namespace ShutterRfBridge.Weather;
 /// <summary>
 ///     Reports the rain at the configured coordinates, now and shortly ahead, from the <see cref="NowcastCache" />, or
 ///     when its refresh fails or takes too long, from the nowcast cached before; and the rain the configured stations
-///     measure now, from the <see cref="StationMeasurementClient" />. Each source missing data is logged on its own.
+///     measure now, from the <see cref="StationRainReporter" />. Each source missing data is logged on its own.
 /// </summary>
 public class RainReporter
 {
@@ -11,36 +11,23 @@ public class RainReporter
     // shutters closing once the rain has begun.
     private const int StepCount = 3;
 
-    /// <summary>
-    ///     How long a request waits for the stations' measurements: the endpoint answers quickly, unlike the
-    ///     nowcast's (confirmed in the running API).
-    /// </summary>
-    public static readonly TimeSpan StationWaitLimit = TimeSpan.FromSeconds(10);
-
     // A run comes every 15 minutes, so an older one means several runs are missing; it still covers the steps asked
     // for, since a run reaches 3 hours ahead.
     private static readonly TimeSpan StalenessLimit = TimeSpan.FromMinutes(90);
 
-    // A measurement comes every 10 minutes, less than 5 minutes after its interval ends (confirmed in the running
-    // API), so an older one means several are missing.
-    private static readonly TimeSpan MeasurementAgeLimit = TimeSpan.FromMinutes(30);
-
     private readonly NowcastCache _cache;
     private readonly RainReportLog _log;
-    private readonly StationMeasurementClient _stationClient;
-    private readonly StationSettings _stationSettings;
+    private readonly StationRainReporter _stationReporter;
     private readonly TimeProvider _timeProvider;
 
     public RainReporter(
         NowcastCache cache,
-        StationMeasurementClient stationClient,
-        StationSettings stationSettings,
+        StationRainReporter stationReporter,
         TimeProvider timeProvider,
         RainReportLog log)
     {
         _cache = cache;
-        _stationClient = stationClient;
-        _stationSettings = stationSettings;
+        _stationReporter = stationReporter;
         _timeProvider = timeProvider;
         _log = log;
     }
@@ -52,9 +39,8 @@ public class RainReporter
     /// </summary>
     public async Task<double?> ReportAsync(Coordinates coordinates, CancellationToken cancellationToken)
     {
-        var now = _timeProvider.GetUtcNow();
-        var stationRain = MeasureStationRainAsync(now, cancellationToken);
-        var nowcastRain = ForecastNowcastRainAsync(coordinates, now, cancellationToken);
+        var stationRain = _stationReporter.ReportAsync(cancellationToken);
+        var nowcastRain = ForecastNowcastRainAsync(coordinates, cancellationToken);
         // Max leaves out a source without a value, and is null when neither has one.
         if ((await Task.WhenAll(stationRain, nowcastRain)).Max() is not { } heaviest)
         {
@@ -65,54 +51,9 @@ public class RainReporter
         return heaviest;
     }
 
-    private async Task<double?> MeasureStationRainAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<double?> ForecastNowcastRainAsync(Coordinates coordinates, CancellationToken cancellationToken)
     {
-        // GeoSphere rejects a request without stations.
-        if (_stationSettings.StationIds.Count == 0)
-        {
-            return null;
-        }
-
-        using var timeout = new CancellationTokenSource(StationWaitLimit, _timeProvider);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
-        IReadOnlyList<RainMeasurement> measurements;
-        try
-        {
-            measurements = await _stationClient.GetLatestAsync(_stationSettings.StationIds, cancellation.Token);
-        }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested
-                                          && GeoSphereRequest.DescribeFailure(exception) is { } reason)
-        {
-            _log.RecordNoStationRain(reason);
-            return null;
-        }
-
-        return _stationSettings.StationIds.Select(stationId => MeasuredRain(stationId, measurements, now)).Max();
-    }
-
-    private double? MeasuredRain(string stationId, IReadOnlyList<RainMeasurement> measurements, DateTimeOffset now)
-    {
-        if (measurements.FirstOrDefault(candidate => candidate.StationId == stationId) is not { } measurement)
-        {
-            _log.RecordMissingMeasurement(stationId);
-            return null;
-        }
-
-        var age = now - measurement.Time;
-        if (age > MeasurementAgeLimit)
-        {
-            _log.RecordStaleMeasurement(stationId, (int)age.TotalMinutes);
-            return null;
-        }
-
-        return measurement.RaiseToDetectedRain(_stationSettings.DetectedRainMillimetres);
-    }
-
-    private async Task<double?> ForecastNowcastRainAsync(
-        Coordinates coordinates,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
-    {
+        var now = _timeProvider.GetUtcNow();
         Nowcast nowcast;
         try
         {

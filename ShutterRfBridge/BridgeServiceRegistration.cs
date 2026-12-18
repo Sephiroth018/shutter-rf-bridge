@@ -28,6 +28,7 @@ internal static class BridgeServiceRegistration
         // Not validated on start either: invalid station settings fall back to the nowcast alone or the default.
         services.AddSingleton(provider => StationSettings.Read(provider.GetRequiredService<IConfiguration>()));
         services.AddHostedService<StationSettingsStartupCheck>();
+        services.AddTransient<StationRainReporter>();
         services.AddTransient<RainReporter>();
         services.AddSingleton<RainReportLog>();
         services.AddSingleton(TimeProvider.System);
@@ -49,7 +50,7 @@ internal static class BridgeServiceRegistration
     private static void AddGeoSphereHttpClient(IServiceCollection services, string name)
     {
         // The caller limits each request on the TimeProvider instead, e.g. NowcastCache.RefreshTimeout and
-        // RainReporter.StationWaitLimit.
+        // StationRainReporter.WaitLimit.
         services.AddHttpClient(name, client => client.Timeout = Timeout.InfiniteTimeSpan)
             // Its default logging writes every request at info level, which would reach the SD card on every fetch.
             .RemoveAllLoggers();
