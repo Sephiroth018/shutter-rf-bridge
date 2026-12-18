@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using NSubstitute;
-using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 

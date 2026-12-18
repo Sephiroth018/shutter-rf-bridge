@@ -13,11 +13,12 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 // Added before anything reads the configuration, NLog included.
 builder.Configuration.AddSettingsFile(Environment.GetEnvironmentVariable(SettingsFileConfiguration.DirectoryVariable));
 
-// Registered before NLog reads its section, whose journal target's layout uses the renderer.
-LogManager.Setup().SetupExtensions(extensions => extensions.RegisterLayoutRenderer<JournalPriorityLayoutRenderer>());
-// NLog takes its targets and rules from the configuration's NLog section.
 builder.Logging.ClearProviders();
-builder.Host.UseNLog(new NLogAspNetCoreOptions { ShutdownOnDispose = true });
+// Its own LogFactory, since all instances of the service in a process, as in the tests, would share the LogManager's.
+// UseNLog then loads the configuration's NLog section into it, whose journal target's layout uses the renderer.
+builder.UseNLog(new NLogAspNetCoreOptions { ShutdownOnDispose = true }, _ => new LogFactory().Setup()
+    .SetupExtensions(extensions => extensions.RegisterLayoutRenderer<JournalPriorityLayoutRenderer>())
+    .LogFactory);
 
 // Tells systemd once the host has started and handles its stop signal; does nothing outside systemd.
 builder.Services.AddSystemd();

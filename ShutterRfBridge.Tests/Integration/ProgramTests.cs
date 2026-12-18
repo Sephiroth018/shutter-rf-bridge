@@ -1,12 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using ShutterRfBridge.Tests.Common;
+using ShutterRfBridge.Tests.TestSupport;
 
 namespace ShutterRfBridge.Tests.Integration;
 
 public sealed class ProgramTests : IAsyncDisposable
 {
-    private readonly BridgeApplication _application = new();
+    private readonly IntegrationTestApplication _application = new();
 
     public async ValueTask DisposeAsync()
     {
