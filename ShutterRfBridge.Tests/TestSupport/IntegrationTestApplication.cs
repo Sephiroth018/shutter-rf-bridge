@@ -10,7 +10,7 @@ namespace ShutterRfBridge.Tests.TestSupport;
 
 /// <summary>
 ///     The service with fake logging instead of NLog. The nowcast's requests go to <see cref="NowcastHandler" /> and the
-///     stations' to <see cref="StationHandler" />, never to GeoSphere.
+///     stations' to <see cref="StationHandler" />; any other HTTP client's fail the test, so none reaches GeoSphere.
 /// </summary>
 internal sealed class IntegrationTestApplication : BridgeApplication
 {
@@ -33,6 +33,8 @@ internal sealed class IntegrationTestApplication : BridgeApplication
         builder.ConfigureLogging(logging => logging.ClearProviders().AddFakeLogging());
         builder.ConfigureServices(services =>
         {
+            services.ConfigureHttpClientDefaults(client =>
+                client.ConfigurePrimaryHttpMessageHandler(() => new UnexpectedRequestHandler()));
             services.AddHttpClient(NowcastClient.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => NowcastHandler);
             services.AddHttpClient(StationMeasurementClient.HttpClientName)
