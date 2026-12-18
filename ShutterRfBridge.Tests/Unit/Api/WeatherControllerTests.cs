@@ -1,7 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using NSubstitute;
 using ShutterRfBridge.Api;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
@@ -12,29 +11,22 @@ public sealed class WeatherControllerTests : IDisposable
 {
     private static readonly DateTimeOffset StepTime = NowcastResponseBuilder.CurrentStepTime;
 
-    private readonly NowcastCache _cache;
     private readonly WeatherController _controller;
-    private readonly SubstitutableHttpMessageHandler _handler = Substitute.For<SubstitutableHttpMessageHandler>();
-    private readonly HttpClient _httpClient;
+    private readonly GeoSphereSubstitute _geoSphere;
 
     public WeatherControllerTests()
     {
-        _httpClient = new HttpClient(_handler);
         var timeProvider = new FakeTimeProvider(StepTime);
         var log = new RainReportLog(NullLogger<RainReportLog>.Instance);
-        _cache = new NowcastCache(
-            new NowcastClient(HttpClientFactorySubstitute.Returning(NowcastClient.HttpClientName, _httpClient)),
-            timeProvider, log);
+        _geoSphere = new GeoSphereSubstitute(timeProvider, log);
         _controller = new WeatherController(new ValidLocation(new Coordinates(47.5, 13.25)),
-            new RainReporter(_cache, new StationMeasurementClient(Substitute.For<IHttpClientFactory>()),
+            new RainReporter(_geoSphere.NowcastCache, _geoSphere.StationClient,
                 new StationSettings([], StationSettings.DefaultDetectedRainMillimetres, []), timeProvider, log), log);
     }
 
     public void Dispose()
     {
-        _cache.Dispose();
-        _httpClient.Dispose();
-        _handler.Dispose();
+        _geoSphere.Dispose();
     }
 
     [Theory]
@@ -44,7 +36,8 @@ public sealed class WeatherControllerTests : IDisposable
     [InlineData(1.23456, "1.235")]
     public async Task Rain_AnyAmount_ReturnsItWithoutExponent(double millimetres, string text)
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, millimetres).Build());
+        _geoSphere.NowcastHandler.Respond(HttpStatusCode.OK,
+            new NowcastResponseBuilder().WithStep(StepTime, millimetres).Build());
 
         var result = await _controller.Rain(TestContext.Current.CancellationToken);
 
@@ -54,7 +47,8 @@ public sealed class WeatherControllerTests : IDisposable
     [Fact]
     public async Task Rain_NoValue_ReturnsUnknown()
     {
-        _handler.Respond(HttpStatusCode.OK, new NowcastResponseBuilder().WithStep(StepTime, null).Build());
+        _geoSphere.NowcastHandler.Respond(HttpStatusCode.OK,
+            new NowcastResponseBuilder().WithStep(StepTime, null).Build());
 
         var result = await _controller.Rain(TestContext.Current.CancellationToken);
 

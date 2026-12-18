@@ -2,7 +2,6 @@ using System.Net;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
-using NSubstitute;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
@@ -24,35 +23,24 @@ public sealed class RainReporterTests : IDisposable
     private static readonly StationSettings TwoStations =
         new([StationId, OtherStationId], StationSettings.DefaultDetectedRainMillimetres, []);
 
-    private readonly NowcastCache _cache;
-    private readonly SubstitutableHttpMessageHandler _handler = Substitute.For<SubstitutableHttpMessageHandler>();
-    private readonly HttpClient _httpClient;
+    private readonly GeoSphereSubstitute _geoSphere;
+    private readonly SubstitutableHttpMessageHandler _handler;
     private readonly RainReportLog _log;
     private readonly FakeLogger<RainReportLog> _logger = new();
-
-    private readonly SubstitutableHttpMessageHandler _stationHandler =
-        Substitute.For<SubstitutableHttpMessageHandler>();
-
-    private readonly HttpClient _stationHttpClient;
+    private readonly SubstitutableHttpMessageHandler _stationHandler;
     private readonly FakeTimeProvider _timeProvider = new(StepTime);
 
     public RainReporterTests()
     {
-        _httpClient = new HttpClient(_handler);
-        _stationHttpClient = new HttpClient(_stationHandler);
         _log = new RainReportLog(_logger);
-        _cache = new NowcastCache(
-            new NowcastClient(HttpClientFactorySubstitute.Returning(NowcastClient.HttpClientName, _httpClient)),
-            _timeProvider, _log);
+        _geoSphere = new GeoSphereSubstitute(_timeProvider, _log);
+        _handler = _geoSphere.NowcastHandler;
+        _stationHandler = _geoSphere.StationHandler;
     }
 
     public void Dispose()
     {
-        _cache.Dispose();
-        _httpClient.Dispose();
-        _handler.Dispose();
-        _stationHttpClient.Dispose();
-        _stationHandler.Dispose();
+        _geoSphere.Dispose();
     }
 
     [Theory]
@@ -512,10 +500,7 @@ public sealed class RainReporterTests : IDisposable
     }
 
     private RainReporter CreateReporter(StationSettings stationSettings) =>
-        new(_cache,
-            new StationMeasurementClient(
-                HttpClientFactorySubstitute.Returning(StationMeasurementClient.HttpClientName, _stationHttpClient)),
-            stationSettings, _timeProvider, _log);
+        new(_geoSphere.NowcastCache, _geoSphere.StationClient, stationSettings, _timeProvider, _log);
 
     // Answers the station request with one measurement per station at the same time.
     private void RespondWithMeasurements(
