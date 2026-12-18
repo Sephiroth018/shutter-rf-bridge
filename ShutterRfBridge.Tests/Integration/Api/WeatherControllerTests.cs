@@ -1,7 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using ShutterRfBridge.Tests.Common;
 using ShutterRfBridge.Tests.TestSupport;
@@ -11,7 +10,7 @@ namespace ShutterRfBridge.Tests.Integration.Api;
 
 public sealed class WeatherControllerTests : IAsyncDisposable
 {
-    private readonly BridgeApplication _application = new();
+    private readonly IntegrationTestApplication _application = new();
 
     public async ValueTask DisposeAsync()
     {
@@ -48,13 +47,11 @@ public sealed class WeatherControllerTests : IAsyncDisposable
     public async Task Rain_InvalidLocation_LogsTheProblemAtStartupAndWithTheRequest()
     {
         const string Message = "No rain data, invalid location: Weather:Location:Latitude 91 out of range";
-        var logger = new FakeLogger<RainReportLog>();
-        _application.ReplaceService(new RainReportLog(logger));
         _application.SetSetting("Weather:Location:Latitude", "91");
 
         await _application.GetAsync("/weather/rain");
 
         Assert.Equal([(LogLevel.Error, Message), (LogLevel.Warning, Message)],
-            logger.Collector.GetSnapshot().Select(record => (record.Level, record.Message)));
+            _application.GetLogRecords<RainReportLog>().Select(record => (record.Level, record.Message)));
     }
 }

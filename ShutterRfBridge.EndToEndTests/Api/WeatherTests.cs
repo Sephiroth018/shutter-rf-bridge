@@ -20,21 +20,13 @@ public sealed class WeatherTests : IAsyncLifetime
     // In the 17:45 step: it and the next two have 0.06, 0.06 and 0.05 mm, the steps before them 0.07 mm.
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 17, 50, 0, TimeSpan.Zero);
 
-    private readonly BridgeApplication _application = new();
-    private readonly string _logFile = Path.GetTempFileName();
-    private readonly GeoSphereRedirectHandler _redirectHandler;
+    private readonly EndToEndTestApplication _application;
     private readonly GeoSphereServer _server = new();
 
     public WeatherTests()
     {
-        _redirectHandler = new GeoSphereRedirectHandler(_server);
-        _application.ReplaceGeoSphereHandlers(_redirectHandler);
+        _application = new EndToEndTestApplication(_server);
         _application.ReplaceService<TimeProvider>(new FakeTimeProvider(Now));
-        _application.KeepNLog();
-        // The console target as a file, which the test can read while the service runs.
-        _application.SetSetting("NLog:targets:console:type", "File");
-        _application.SetSetting("NLog:targets:console:fileName", _logFile);
-        _application.SetSetting("NLog:targets:console:keepFileOpen", "false");
     }
 
     public async ValueTask InitializeAsync()
@@ -45,9 +37,7 @@ public sealed class WeatherTests : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         await _application.DisposeAsync();
-        _redirectHandler.Dispose();
         await _server.DisposeAsync();
-        File.Delete(_logFile);
     }
 
     [Fact]
@@ -91,7 +81,7 @@ public sealed class WeatherTests : IAsyncLifetime
     }
 
     private string ReadRainWarning() =>
-        Assert.Single(File.ReadLines(_logFile),
+        Assert.Single(_application.ReadLog(),
             line => line.Contains(" WARN RainReportLog ", StringComparison.Ordinal));
 
     private static byte[] ReadRecording(string fileName) =>

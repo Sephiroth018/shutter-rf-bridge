@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Http;
 using ShutterRfBridge.Remote;
-using ShutterRfBridge.Tests.Common;
+using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Transmission;
 
 namespace ShutterRfBridge.Tests.Integration.Api;
 
 public sealed class ShuttersControllerTests : IAsyncDisposable
 {
-    private readonly BridgeApplication _application = new();
+    private readonly IntegrationTestApplication _application = new();
 
     public async ValueTask DisposeAsync()
     {

@@ -1,15 +1,14 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Testing;
 using ShutterRfBridge.Api;
-using ShutterRfBridge.Tests.Common;
+using ShutterRfBridge.Tests.TestSupport;
 
 namespace ShutterRfBridge.Tests.Integration.Api;
 
 public sealed class MiddlewarePipelineTests : IAsyncDisposable
 {
-    private readonly BridgeApplication _application = new();
+    private readonly IntegrationTestApplication _application = new();
 
     public async ValueTask DisposeAsync()
     {
@@ -27,11 +26,9 @@ public sealed class MiddlewarePipelineTests : IAsyncDisposable
     [Fact]
     public async Task Request_UnknownPath_LogsAWarning()
     {
-        var logger = new FakeLogger<RejectedRequestLoggingMiddleware>();
-        _application.ReplaceService<ILogger<RejectedRequestLoggingMiddleware>>(logger);
-
         await _application.PostAsync("/shutters/3/1/20000/1000/0");
 
-        Assert.Equal(LogLevel.Warning, Assert.Single(logger.Collector.GetSnapshot()).Level);
+        var record = Assert.Single(_application.GetLogRecords<RejectedRequestLoggingMiddleware>());
+        Assert.Equal(LogLevel.Warning, record.Level);
     }
 }
