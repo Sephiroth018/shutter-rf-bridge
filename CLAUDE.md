@@ -31,8 +31,8 @@ Three kinds of tests, kept apart:
 - **Integration** (`ShutterRfBridge.Tests/Integration/`): the whole service in-process, with
   GeoSphere, the radio and NLog replaced. They cover routing, validation and wiring.
 - **End-to-end** (`ShutterRfBridge.EndToEndTests/`): the whole service over real HTTP to a local
-  server that plays GeoSphere, and the only tests with the real NLog. They cover one good path, one
-  error path and what other tests can't reach.
+  server that plays GeoSphere, and the only tests with the real NLog. They cover one good path and
+  one error path for each GeoSphere dataset, and what other tests can't reach.
 
 `ShutterRfBridge.Tests.Common` holds only the test support that both test projects use.
 
