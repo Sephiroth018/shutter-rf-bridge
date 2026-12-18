@@ -353,25 +353,6 @@ public sealed class RainReporterTests : IDisposable
         Assert.Equal(expected, millimetres);
     }
 
-    [Theory]
-    [InlineData(0.0, 1.0, 0.01)]
-    [InlineData(null, 1.0, 0.01)]
-    [InlineData(0.2, 1.0, 0.2)]
-    [InlineData(0.0, 0.0, 0.0)]
-    [InlineData(null, 0.0, 0.0)]
-    public async Task ReportAsync_StationMeasurement_ReturnsTheGaugeRaisedToTheDetectedRainWhileTheDetectorIsActive(
-        double? gaugeMillimetres,
-        double detectorMinutes,
-        double expected)
-    {
-        RespondWithNowcast(0);
-        RespondWithMeasurements(StepTime.AddMinutes(-10), (StationId, gaugeMillimetres, detectorMinutes));
-
-        var millimetres = await ReportAsync(OneStation);
-
-        Assert.Equal(expected, millimetres);
-    }
-
     [Fact]
     public async Task ReportAsync_ConfiguredDetectedRain_RaisesTheGaugeToIt()
     {

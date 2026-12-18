@@ -105,12 +105,7 @@ public class RainReporter
             return null;
         }
 
-        // In steady drizzle a station reads RR 0.0 with RRM 10: the gauge stays below its resolution of 0.1 mm
-        // (confirmed in the running API). Any detector minute counts: shutters closing early cost less than late.
-        var millimetres = measurement.Millimetres ?? 0;
-        return measurement.DetectorMinutes > 0
-            ? Math.Max(millimetres, _stationSettings.DetectedRainMillimetres)
-            : millimetres;
+        return measurement.RaiseToDetectedRain(_stationSettings.DetectedRainMillimetres);
     }
 
     private async Task<double?> ForecastNowcastRainAsync(
