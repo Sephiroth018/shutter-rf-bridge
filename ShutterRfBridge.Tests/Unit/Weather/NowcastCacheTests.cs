@@ -1,7 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
-using NSubstitute;
 using ShutterRfBridge.Tests.TestSupport;
 using ShutterRfBridge.Weather;
 
@@ -14,24 +13,21 @@ public sealed class NowcastCacheTests : IDisposable
     private static readonly string Run = new NowcastResponseBuilder().WithStep(StepTime, 0.3).Build();
 
     private readonly NowcastCache _cache;
-    private readonly SubstitutableHttpMessageHandler _handler = Substitute.For<SubstitutableHttpMessageHandler>();
-    private readonly HttpClient _httpClient;
+    private readonly GeoSphereSubstitute _geoSphere;
+    private readonly SubstitutableHttpMessageHandler _handler;
     private readonly FakeLogger<RainReportLog> _logger = new();
     private readonly FakeTimeProvider _timeProvider = new(StepTime);
 
     public NowcastCacheTests()
     {
-        _httpClient = new HttpClient(_handler);
-        _cache = new NowcastCache(
-            new NowcastClient(HttpClientFactorySubstitute.Returning(NowcastClient.HttpClientName, _httpClient)),
-            _timeProvider, new RainReportLog(_logger));
+        _geoSphere = new GeoSphereSubstitute(_timeProvider, new RainReportLog(_logger));
+        _cache = _geoSphere.NowcastCache;
+        _handler = _geoSphere.NowcastHandler;
     }
 
     public void Dispose()
     {
-        _cache.Dispose();
-        _httpClient.Dispose();
-        _handler.Dispose();
+        _geoSphere.Dispose();
     }
 
     [Fact]

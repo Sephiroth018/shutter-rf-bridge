@@ -54,7 +54,7 @@ public class NowcastCache : IDisposable
 
     /// <summary>
     ///     The nowcast fetched in the current step: the cached one if there is one, else the result of the refresh
-    ///     already running, or of a new one. A failed refresh throws what <see cref="NowcastClient.DescribeFailure" />
+    ///     already running, or of a new one. A failed refresh throws what <see cref="GeoSphereRequest.DescribeFailure" />
     ///     describes.
     /// </summary>
     public Task<Nowcast> GetCurrentAsync(Coordinates coordinates)
@@ -115,7 +115,7 @@ public class NowcastCache : IDisposable
                                           && duration > WaitLimit)
         {
             _log.RecordFailedSlowFetch(WholeSeconds(duration),
-                NowcastClient.DescribeFailure(exception) ?? exception.ToString());
+                GeoSphereRequest.DescribeFailure(exception) ?? exception.ToString());
             throw;
         }
     }
